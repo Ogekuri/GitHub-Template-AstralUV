@@ -233,7 +233,7 @@ Options:
 ```
 
 - **REQ-002**: MUST print for `--ver` and `--version` the three-row version report with aligned version columns, bypassing the idle-time gate and cache file.
-- **REQ-003**: MUST execute `uv tool upgrade githubtemplateastraluv` when `--upgrade` runs on Linux without `--force`, upgrading the installed tool from PyPI.
+- **REQ-003**: MUST execute `uv tool install githubtemplateastraluv --reinstall --refresh` when `--upgrade` runs on Linux without `--force`, upgrading the installed tool from PyPI even when its receipt pins an older exact version.
 - **REQ-004**: MUST NOT execute any upgrade command on non-Linux operating systems; MUST print a warning and the manual command of REQ-003 or REQ-035 matching the requested variant instead.
 - **REQ-005**: MUST execute `uv tool uninstall githubtemplateastraluv` when `--uninstall` runs on Linux.
 - **REQ-006**: MUST NOT execute any uninstall command on non-Linux operating systems; MUST print a warning and the manual command of REQ-005 instead.
@@ -265,7 +265,7 @@ Options:
 - **REQ-034**: MUST interpret `--develop` exclusively as a source modifier of `--upgrade`, leaving every other argument combination to the existing dispatch behavior.
 - **REQ-035**: MUST execute `uv tool install githubtemplateastraluv --force --reinstall --refresh` when `--upgrade --force` runs on Linux, forcing full re-download and reinstallation from PyPI.
 - **REQ-036**: MUST execute `uv tool install githubtemplateastraluv --force --reinstall --refresh --from git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` when `--upgrade --develop --force` runs on Linux.
-- **REQ-037**: MUST apply the full forcing options `--force --reinstall --refresh` only to the `--force` variants of `--upgrade`; non-forced variants MUST execute their upgrading argv without `--force`.
+- **REQ-037**: MUST apply the `--force` option only to the `--force` variants of `--upgrade`; non-forced variants MUST execute their upgrading argv without `--force`.
 - **REQ-038**: MUST interpret `--force` exclusively as an auxiliary modifier of `--upgrade`, leaving every other argument combination to the existing dispatch behavior.
 - **REQ-039**: MUST list every implemented command flag in the `--help` screen under Management Commands or Configuration Commands, each with a one-line English description.
 - **REQ-040**: MUST hold every notification color name and its ANSI SGR prefix in one embedded JSON document inside the dedicated module `src/githubtemplateastraluv/colors.py`.
@@ -285,7 +285,7 @@ Options:
 ## 4. Test Requirements
 - **TST-001**: MUST verify REQ-001 and REQ-039 by running the CLI with no arguments and with `--help`; pass iff stdout equals the 3.2 template with `(x.y.z)` replaced by the current version.
 - **TST-002**: MUST verify REQ-002 by invoking `--ver` and asserting the three-row aligned report prints and the fetches execute even with an unexpired cache file.
-- **TST-003**: MUST verify REQ-003, REQ-005, REQ-032, REQ-035, and REQ-036 on Linux (or a mocked platform) by asserting the exact PyPI, forced PyPI, develop, forced develop, and uninstall `uv` command strings execute.
+- **TST-003**: MUST verify REQ-003, REQ-005, REQ-032, REQ-035, and REQ-036 on Linux (or a mocked platform) by asserting the exact PyPI reinstallation lifting receipt pins, forced PyPI, develop, forced develop, and uninstall `uv` command strings execute.
 - **TST-004**: MUST verify REQ-004, REQ-006, and REQ-033 by simulating a non-Linux platform and asserting no `uv` subprocess spawns while the warnings and manual commands print.
 - **TST-005**: MUST verify REQ-007, REQ-008, and REQ-009 with a mocked PyPI endpoint: absent cache triggers one request; unexpired cache triggers none; timeout equals 2 seconds.
 - **TST-006**: MUST verify REQ-010, REQ-011, REQ-012, and REQ-013 by mocking a newer-release response; pass iff bright green output prints and the cache holds four fields with idle-time equal to check time plus 3600.

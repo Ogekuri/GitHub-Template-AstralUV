@@ -11,17 +11,21 @@ import sys
 ## @brief Canonical program name used across help text and uv commands.
 PROGRAM_NAME = "githubtemplateastraluv"
 
-## @brief Exact `uv tool upgrade` argv executed on Linux by
+## @brief Exact `uv tool install` reinstallation argv executed on Linux by
 #        `--upgrade` without `--force` (REQ-003).
 # @details `' '.join(UPGRADE_COMMAND)` equals the literal string mandated
 #          by REQ-003 and is printed verbatim as the manual command on
-#          non-Linux platforms (REQ-004). Source resolves from PyPI; the
-#          standard upgrade applies no forcing option (REQ-037).
+#          non-Linux platforms (REQ-004). Source resolves from PyPI;
+#          `--reinstall` plus `--refresh` replace the tool environment and
+#          its receipt, lifting an older exact version pin to the latest
+#          PyPI version; no `--force` applies (REQ-037).
 UPGRADE_COMMAND = [
     "uv",
     "tool",
-    "upgrade",
+    "install",
     "githubtemplateastraluv",
+    "--reinstall",
+    "--refresh",
 ]
 
 ## @brief Exact `uv tool install` argv executed on Linux by
@@ -119,9 +123,9 @@ def _upgrade_command(develop: bool, force: bool) -> list[str]:
              UPGRADE_COMMAND (REQ-003), `(False, True)` ->
              UPGRADE_FORCE_COMMAND (REQ-035), `(True, False)` ->
              UPGRADE_DEVELOP_COMMAND (REQ-032), `(True, True)` ->
-             UPGRADE_DEVELOP_FORCE_COMMAND (REQ-036). Forcing options are
+             UPGRADE_DEVELOP_FORCE_COMMAND (REQ-036). `--force` is
              applied only when `force` is True; non-forced variants
-             upgrade without `--force` (REQ-037).
+             execute their argv without `--force` (REQ-037).
     @param develop {bool} True selects the GitHub development source.
     @param force {bool} True selects the forced reinstallation variant.
     @return {list[str]} Exact argv of the requested upgrade variant.
@@ -229,12 +233,12 @@ def cmd_upgrade(develop: bool = False, force: bool = False) -> int:
 
     @details On Linux the exact argv selected by `develop` and `force`
              executes through subprocess and its exit code propagates:
-             UPGRADE_COMMAND for the PyPI upgrade (REQ-003),
-             UPGRADE_FORCE_COMMAND for the forced PyPI reinstallation
-             (REQ-035), UPGRADE_DEVELOP_COMMAND for the GitHub
-             development reinstall (REQ-032), and
+             UPGRADE_COMMAND for the PyPI reinstallation lifting exact
+             receipt pins (REQ-003), UPGRADE_FORCE_COMMAND for the forced
+             PyPI reinstallation (REQ-035), UPGRADE_DEVELOP_COMMAND for
+             the GitHub development reinstall (REQ-032), and
              UPGRADE_DEVELOP_FORCE_COMMAND for the forced development
-             reinstallation (REQ-036); forcing options apply only when
+             reinstallation (REQ-036); `--force` applies only when
              `force` is True (REQ-037). On any other OS no process spawns;
              a warning plus the matching manual command print instead
              (REQ-004, REQ-033).

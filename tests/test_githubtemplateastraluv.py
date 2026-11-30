@@ -374,7 +374,9 @@ def test_upgrade_on_linux_executes_exact_uv_install(isolated_home):
 
     @details expected_output = exit code 0, one subprocess.run call with
             UPGRADE_COMMAND, and UPGRADE_COMMAND equal to the literal
-            REQ-003 string `uv tool upgrade githubtemplateastraluv`;
+            REQ-003 string `uv tool install githubtemplateastraluv
+            --reinstall --refresh`, the install-verb reinstallation that
+            replaces the receipt and lifts an older exact version pin;
             expected_exception = none.
     """
     with mock.patch.object(version_check, "run_version_check"):
@@ -389,8 +391,10 @@ def test_upgrade_on_linux_executes_exact_uv_install(isolated_home):
     assert management.UPGRADE_COMMAND == [
         "uv",
         "tool",
-        "upgrade",
+        "install",
         "githubtemplateastraluv",
+        "--reinstall",
+        "--refresh",
     ]
     run_mock.assert_called_once_with(management.UPGRADE_COMMAND, check=False)
 
@@ -1844,7 +1848,10 @@ def test_readme_command_and_configuration_documentation_contract():
             expected_exception = none.
     """
     text = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "`uv tool upgrade githubtemplateastraluv`" in text
+    assert (
+        "`uv tool install githubtemplateastraluv --reinstall --refresh`"
+        in text
+    )
     assert (
         "`uv tool install githubtemplateastraluv --reinstall --from "
         "git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop`"

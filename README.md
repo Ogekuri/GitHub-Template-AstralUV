@@ -173,7 +173,7 @@ A failed source prints `unknown (<reason>)` in place of the version, with a brig
 
 | Command | Executed command |
 | --- | --- |
-| `--upgrade` | `uv tool upgrade githubtemplateastraluv` |
+| `--upgrade` | `uv tool install githubtemplateastraluv --reinstall --refresh` |
 | `--upgrade --force` | `uv tool install githubtemplateastraluv --force --reinstall --refresh` |
 | `--upgrade --develop` | `uv tool install githubtemplateastraluv --reinstall --from git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` |
 | `--upgrade --develop --force` | `uv tool install githubtemplateastraluv --force --reinstall --refresh --from git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` |
