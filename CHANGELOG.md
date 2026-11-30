@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.0.11](https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.0.11) - 2026-11-27
+## [0.1.0](https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0) - 2026-11-30
 ### ⛰️  Features
 - add TODO and line-wrap mandates, unwrap README paragraphs [useReq] *(README)*
   Add mandatory SRS requirements DES-070..DES-073 for README.md: every top-level chapter MUST begin with a TODO completion note, and prose MUST NOT be hard-wrapped across source lines. Unwrap all README.md paragraph, list-item, blockquote, and inline-HTML continuations onto single lines, preserving every TODO note, table row, command argv, code fence, and HTML badge element unchanged.
@@ -90,6 +90,22 @@
 - Fix clean.sh script.
 
 ### 🚜  Changes
+- mandate rounded double-separator style for all program tables [useReq] *(requirements)*
+  DES-053 widened to every table the program prints (was --print/--info only).
+  DES-075 added: no color or font constraints on table cell content.
+  TST-024 aligned to the widened program-wide table scope.
+  No source changes required: format_table in config_render.py already emits
+  rounded corners, double-line header separator and single-line row separators
+  for every program-generated table; full pytest suite passes (70 tests).
+- --upgrade reinstalls from PyPI lifting receipt pins [useReq] *(management)*
+  REQ-003: plain --upgrade on Linux now executes 'uv tool install
+  githubtemplateastraluv --reinstall --refresh', replacing the uv receipt
+  so an exact version pin lifts to the PyPI latest version (uv tool
+  upgrade no-ops on pinned receipts).
+  REQ-037: only --force stays exclusive to the forced --upgrade variants.
+  TST-003: byte-exact argv assertion and README DES-059 row updated;
+  REQ-004 manual command follows the new argv. SRS, WORKFLOW.md, and
+  REFERENCES.md refreshed; full pytest suite 70 passed.
 - BREAKING CHANGE: persist only non-default delta configuration entries [useReq] *(config)*
   REQUIREMENTS: add REQ-049..REQ-052, DES-074, TST-035..TST-036; refine
   REQ-017, REQ-018, DES-010 toward delta-only persistence.
@@ -183,6 +199,6 @@
 
 # History
 
-- \[0.0.11\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.0.11
+- \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
 
-[0.0.11]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.0.11
+[0.1.0]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
