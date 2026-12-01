@@ -36,7 +36,7 @@
 #            artifacts are the read-only deterministic fixtures.
 #          - Release-tooling sandbox contracts (TST-016..TST-018,
 #            TST-029): `scripts/build.sh`, `scripts/pre-release-check.sh`,
-#            and `scripts/templateastraluv.sh` execute inside disposable
+#            and `scripts/githubtemplateastraluv.sh` execute inside disposable
 #            git sandboxes under tmp_path; uv provisions the build
 #            tooling from the local uv cache; `VIRTUAL_ENV` is stripped
 #            from the child environments.
@@ -45,7 +45,6 @@
 import email.message
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -53,17 +52,20 @@ import tarfile
 import time
 import tomllib
 import urllib.error
-from unittest import mock
 import zipfile
+from pathlib import Path
+from unittest import mock
 
 import pytest
 
-import githubtemplateastraluv.colors as colors
-import githubtemplateastraluv.config as config
-import githubtemplateastraluv.config_render as config_render
-import githubtemplateastraluv.core as core
-import githubtemplateastraluv.management as management
-import githubtemplateastraluv.version_check as version_check
+from githubtemplateastraluv import (
+    colors,
+    config,
+    config_render,
+    core,
+    management,
+    version_check,
+)
 
 ## @brief PyPI endpoint oracle duplicated from the SRS (REQ-009, REQ-028)
 #         to keep assertions independent from implementation constants.
@@ -218,11 +220,10 @@ def test_no_args_prints_exact_help_and_runs_gated_check(
     """
     with mock.patch.object(
         version_check, "run_version_check"
-    ) as check_mock:
-        with mock.patch.object(
-            version_check.urllib.request, "urlopen"
-        ) as urlopen_mock:
-            exit_code = core.main([])
+    ) as check_mock, mock.patch.object(
+        version_check.urllib.request, "urlopen"
+    ) as urlopen_mock:
+        exit_code = core.main([])
     assert exit_code == 0
     assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
     check_mock.assert_called_once_with(core.__version__, False)
@@ -291,11 +292,10 @@ def test_disable_version_check_yes_skips_gated_check(
     assert config.version_check_disabled() is True
     with mock.patch.object(
         version_check, "run_version_check"
-    ) as check_mock:
-        with mock.patch.object(
-            version_check.urllib.request, "urlopen"
-        ) as urlopen_mock:
-            exit_code = core.main([])
+    ) as check_mock, mock.patch.object(
+        version_check.urllib.request, "urlopen"
+    ) as urlopen_mock:
+        exit_code = core.main([])
     assert exit_code == 0
     assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
     check_mock.assert_not_called()
@@ -379,14 +379,16 @@ def test_upgrade_on_linux_executes_exact_uv_install(isolated_home):
             replaces the receipt and lifts an older exact version pin;
             expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=True):
-            with mock.patch.object(
-                management.subprocess,
-                "run",
-                return_value=mock.Mock(returncode=0),
-            ) as run_mock:
-                exit_code = core.main(["--upgrade"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=True),
+        mock.patch.object(
+            management.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0),
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--upgrade"])
     assert exit_code == 0
     assert management.UPGRADE_COMMAND == [
         "uv",
@@ -407,14 +409,16 @@ def test_upgrade_develop_on_linux_executes_exact_uv_install(isolated_home):
             the literal REQ-032 reinstall-from-git string;
             expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=True):
-            with mock.patch.object(
-                management.subprocess,
-                "run",
-                return_value=mock.Mock(returncode=0),
-            ) as run_mock:
-                exit_code = core.main(["--upgrade", "--develop"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=True),
+        mock.patch.object(
+            management.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0),
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--upgrade", "--develop"])
     assert exit_code == 0
     assert management.UPGRADE_DEVELOP_COMMAND == [
         "uv",
@@ -436,14 +440,16 @@ def test_upgrade_force_on_linux_executes_exact_uv_install(isolated_home):
     @details expected_output = exit code 0 and one subprocess.run call with
             UPGRADE_FORCE_COMMAND; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=True):
-            with mock.patch.object(
-                management.subprocess,
-                "run",
-                return_value=mock.Mock(returncode=0),
-            ) as run_mock:
-                exit_code = core.main(["--upgrade", "--force"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=True),
+        mock.patch.object(
+            management.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0),
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--upgrade", "--force"])
     assert exit_code == 0
     run_mock.assert_called_once_with(
         management.UPGRADE_FORCE_COMMAND, check=False
@@ -458,16 +464,18 @@ def test_upgrade_develop_force_on_linux_executes_exact_uv_install(
     @details expected_output = exit code 0 and one subprocess.run call with
             UPGRADE_DEVELOP_FORCE_COMMAND; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=True):
-            with mock.patch.object(
-                management.subprocess,
-                "run",
-                return_value=mock.Mock(returncode=0),
-            ) as run_mock:
-                exit_code = core.main(
-                    ["--upgrade", "--develop", "--force"]
-                )
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=True),
+        mock.patch.object(
+            management.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0),
+        ) as run_mock,
+    ):
+        exit_code = core.main(
+            ["--upgrade", "--develop", "--force"]
+        )
     assert exit_code == 0
     run_mock.assert_called_once_with(
         management.UPGRADE_DEVELOP_FORCE_COMMAND, check=False
@@ -480,14 +488,16 @@ def test_uninstall_on_linux_executes_exact_uv_uninstall(isolated_home):
     @details expected_output = exit code 0 and one subprocess.run call with
             UNINSTALL_COMMAND; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=True):
-            with mock.patch.object(
-                management.subprocess,
-                "run",
-                return_value=mock.Mock(returncode=0),
-            ) as run_mock:
-                exit_code = core.main(["--uninstall"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=True),
+        mock.patch.object(
+            management.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0),
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--uninstall"])
     assert exit_code == 0
     run_mock.assert_called_once_with(
         management.UNINSTALL_COMMAND, check=False
@@ -502,12 +512,14 @@ def test_upgrade_on_non_linux_prints_manual_without_execution(
     @details expected_output = warning plus the REQ-003 manual command on
             stdout and zero subprocess spawns; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=False):
-            with mock.patch.object(
-                management.subprocess, "run"
-            ) as run_mock:
-                exit_code = core.main(["--upgrade"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=False),
+        mock.patch.object(
+            management.subprocess, "run"
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--upgrade"])
     out = capsys.readouterr().out
     assert exit_code == 0
     assert "WARNING" in out
@@ -523,12 +535,14 @@ def test_upgrade_develop_on_non_linux_prints_manual_without_execution(
     @details expected_output = warning plus the REQ-032 manual command on
             stdout and zero subprocess spawns; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=False):
-            with mock.patch.object(
-                management.subprocess, "run"
-            ) as run_mock:
-                exit_code = core.main(["--upgrade", "--develop"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=False),
+        mock.patch.object(
+            management.subprocess, "run"
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--upgrade", "--develop"])
     out = capsys.readouterr().out
     assert exit_code == 0
     assert "WARNING" in out
@@ -544,12 +558,14 @@ def test_upgrade_force_on_non_linux_prints_manual_without_execution(
     @details expected_output = warning plus the REQ-035 manual command on
             stdout and zero subprocess spawns; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=False):
-            with mock.patch.object(
-                management.subprocess, "run"
-            ) as run_mock:
-                exit_code = core.main(["--upgrade", "--force"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=False),
+        mock.patch.object(
+            management.subprocess, "run"
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--upgrade", "--force"])
     out = capsys.readouterr().out
     assert exit_code == 0
     assert "WARNING" in out
@@ -565,14 +581,16 @@ def test_upgrade_develop_force_on_non_linux_prints_manual_without_execution(
     @details expected_output = warning plus the REQ-036 manual command on
             stdout and zero subprocess spawns; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=False):
-            with mock.patch.object(
-                management.subprocess, "run"
-            ) as run_mock:
-                exit_code = core.main(
-                    ["--upgrade", "--develop", "--force"]
-                )
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=False),
+        mock.patch.object(
+            management.subprocess, "run"
+        ) as run_mock,
+    ):
+        exit_code = core.main(
+            ["--upgrade", "--develop", "--force"]
+        )
     out = capsys.readouterr().out
     assert exit_code == 0
     assert "WARNING" in out
@@ -588,12 +606,14 @@ def test_develop_alone_falls_back_to_help_without_upgrade(
     @details expected_output = exact help screen and zero subprocess
             spawns; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=True):
-            with mock.patch.object(
-                management.subprocess, "run"
-            ) as run_mock:
-                exit_code = core.main(["--develop"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=True),
+        mock.patch.object(
+            management.subprocess, "run"
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--develop"])
     assert exit_code == 0
     assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
     run_mock.assert_not_called()
@@ -607,12 +627,14 @@ def test_force_alone_falls_back_to_help_without_upgrade(
     @details expected_output = exact help screen and zero subprocess
             spawns; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=True):
-            with mock.patch.object(
-                management.subprocess, "run"
-            ) as run_mock:
-                exit_code = core.main(["--force"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=True),
+        mock.patch.object(
+            management.subprocess, "run"
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--force"])
     assert exit_code == 0
     assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
     run_mock.assert_not_called()
@@ -626,12 +648,14 @@ def test_uninstall_on_non_linux_prints_manual_without_execution(
     @details expected_output = warning plus the REQ-005 manual command on
             stdout and zero subprocess spawns; expected_exception = none.
     """
-    with mock.patch.object(version_check, "run_version_check"):
-        with mock.patch.object(management, "is_linux", return_value=False):
-            with mock.patch.object(
-                management.subprocess, "run"
-            ) as run_mock:
-                exit_code = core.main(["--uninstall"])
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(management, "is_linux", return_value=False),
+        mock.patch.object(
+            management.subprocess, "run"
+        ) as run_mock,
+    ):
+        exit_code = core.main(["--uninstall"])
     out = capsys.readouterr().out
     assert exit_code == 0
     assert "WARNING" in out
@@ -939,8 +963,7 @@ def test_release_workflow_pin_is_node24_or_later(pin):
     """
     action, _, version = pin.partition("@")
     assert action in NODE24_ACTION_MIN_MAJOR, pin
-    if version.startswith("release/"):
-        version = version[len("release/"):]
+    version = version.removeprefix("release/")
     assert version.startswith("v"), pin
     major = int(version[1:].split(".")[0])
     assert major >= NODE24_ACTION_MIN_MAJOR[action], pin
@@ -1303,6 +1326,7 @@ def _run_sandbox_clean(repo):
     """
     return subprocess.run(
         ["bash", str(repo / "scripts" / "clean.sh")],
+        check=False,
         cwd=str(repo), capture_output=True, text=True,
     )
 
@@ -1356,6 +1380,7 @@ def test_clean_script_static_contract():
     assert os.access(CLEAN_SCRIPT_PATH, os.X_OK)
     syntax = subprocess.run(
         ["bash", "-n", str(CLEAN_SCRIPT_PATH)],
+        check=False,
         capture_output=True, text=True,
     )
     assert syntax.returncode == 0, syntax.stderr
@@ -1394,47 +1419,9 @@ def test_build_script_delegates_prebuild_cleanup_before_any_build_action():
         assert "git reset --hard" not in script_text
 
 
-EXPECTED_PRINT_TREE_STALE_SCHEMA = "\n".join(
-    [
-        "Application_Configuration - Current configuration",
-        "└── version_check - [Path: version_check] Online version check"
-        " executed before argument parsing.",
-        "    └── disable-version-check = \"no\" (default)",
-        "        ╭─────┬───────╮",
-        "        │ Sel │ Value │",
-        "        ╞═════╪═══════╡",
-        "        │ [*] │ \"no\"  │",
-        "        ├─────┼───────┤",
-        "        │ [ ] │ \"yes\" │",
-        "        ╰─────┴───────╯",
-    ]
-)
+EXPECTED_PRINT_TREE_STALE_SCHEMA = 'Application_Configuration - Current configuration\n└── version_check - [Path: version_check] Online version check executed before argument parsing.\n    └── disable-version-check = "no" (default)\n        ╭─────┬───────╮\n        │ Sel │ Value │\n        ╞═════╪═══════╡\n        │ [*] │ "no"  │\n        ├─────┼───────┤\n        │ [ ] │ "yes" │\n        ╰─────┴───────╯'
 
-EXPECTED_INFO_TREE_STALE_SCHEMA = "\n".join(
-    [
-        "Application_Configuration - Configuration schema and command"
-        " reference",
-        "└── version_check - [Path: version_check] Online version check"
-        " executed before argument parsing.",
-        "    Full overwrite : --set version_check"
-        " '{\"disable-version-check\":\"no\"}'",
-        "    Reset block : --unset version_check",
-        "    └── disable-version-check - [Selection: 2 allowed values]"
-        " Disable the automatic online version check executed before"
-        " argument parsing; --ver and --version stay active.",
-        "        Default : \"no\" (restored via:"
-        " --unset version_check:disable-version-check)",
-        "        Set cmd : --set version_check:disable-version-check no",
-        "        Allowed Values:",
-        "        ╭───────┬─────────┬─────────╮",
-        "        │ Value │ Default │ Meaning │",
-        "        ╞═══════╪═════════╪═════════╡",
-        "        │ no    │ default │ -       │",
-        "        ├───────┼─────────┼─────────┤",
-        "        │ yes   │         │ -       │",
-        "        ╰───────┴─────────┴─────────╯",
-    ]
-)
+EXPECTED_INFO_TREE_STALE_SCHEMA = "Application_Configuration - Configuration schema and command reference\n└── version_check - [Path: version_check] Online version check executed before argument parsing.\n    Full overwrite : --set version_check '{\"disable-version-check\":\"no\"}'\n    Reset block : --unset version_check\n    └── disable-version-check - [Selection: 2 allowed values] Disable the automatic online version check executed before argument parsing; --ver and --version stay active.\n        Default : \"no\" (restored via: --unset version_check:disable-version-check)\n        Set cmd : --set version_check:disable-version-check no\n        Allowed Values:\n        ╭───────┬─────────┬─────────╮\n        │ Value │ Default │ Meaning │\n        ╞═══════╪═════════╪═════════╡\n        │ no    │ default │ -       │\n        ├───────┼─────────┼─────────┤\n        │ yes   │         │ -       │\n        ╰───────┴─────────┴─────────╯"
 
 
 def test_print_and_info_render_schema_tree_from_stale_schema_file(
@@ -1635,8 +1622,8 @@ def test_partial_payload_resolves_defaults_and_bootstraps_empty_object(
 #         (gitignore, launcher, README, pyproject) exercised next.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-## @brief Launcher script contract target (TST-029).
-LAUNCHER_SCRIPT_PATH = PROJECT_ROOT / "scripts" / "templateastraluv.sh"
+## @brief Launcher script contract target (TST-029, DES-076).
+LAUNCHER_SCRIPT_PATH = PROJECT_ROOT / "scripts" / "githubtemplateastraluv.sh"
 
 ## @brief Restricted PATH excluding `uv` for the CTN-012 sandbox probe.
 RESTRICTED_PATH = "/usr/bin:/bin"
@@ -1787,6 +1774,7 @@ def test_gitignore_keeps_dist_traversable():
         result = subprocess.run(
             ["git", "-C", str(PROJECT_ROOT), "check-ignore",
              "-v", "--no-index", probe],
+            check=False,
             capture_output=True,
             text=True,
         )
@@ -1986,6 +1974,7 @@ def test_build_script_double_run_is_clean_and_idempotent(tmp_path):
     environment = _sandbox_environment()
     first = subprocess.run(
         ["bash", str(repo / "scripts" / "build.sh")],
+        check=False,
         capture_output=True,
         text=True,
         env=environment,
@@ -1993,6 +1982,7 @@ def test_build_script_double_run_is_clean_and_idempotent(tmp_path):
     assert first.returncode == 0, first.stderr
     second = subprocess.run(
         ["bash", str(repo / "scripts" / "build.sh")],
+        check=False,
         capture_output=True,
         text=True,
         env=environment,
@@ -2045,11 +2035,13 @@ def test_pre_release_check_passes_and_leaves_clean_tree(tmp_path):
     _copy_project_with_dummy_tests(repo)
     baseline = subprocess.run(
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
+        check=False,
         capture_output=True,
         text=True,
     ).stdout
     result = subprocess.run(
         ["bash", str(repo / "scripts" / "pre-release-check.sh")],
+        check=False,
         capture_output=True,
         text=True,
         env=_sandbox_environment(),
@@ -2058,6 +2050,7 @@ def test_pre_release_check_passes_and_leaves_clean_tree(tmp_path):
     assert "all pre-release checks passed" in result.stdout
     final = subprocess.run(
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
+        check=False,
         capture_output=True,
         text=True,
     ).stdout
@@ -2083,6 +2076,7 @@ def test_pre_release_check_failing_tool_reports_phase_and_cleans(tmp_path):
     _copy_project_with_dummy_tests(repo)
     baseline = subprocess.run(
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
+        check=False,
         capture_output=True,
         text=True,
     ).stdout
@@ -2097,6 +2091,7 @@ def test_pre_release_check_failing_tool_reports_phase_and_cleans(tmp_path):
     }
     result = subprocess.run(
         ["bash", str(repo / "scripts" / "pre-release-check.sh")],
+        check=False,
         capture_output=True,
         text=True,
         env=environment,
@@ -2109,6 +2104,7 @@ def test_pre_release_check_failing_tool_reports_phase_and_cleans(tmp_path):
     assert "pre-release verification FAILED" in result.stderr
     final = subprocess.run(
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
+        check=False,
         capture_output=True,
         text=True,
     ).stdout
@@ -2131,11 +2127,12 @@ def test_launcher_missing_uv_exits_nonzero(sandbox_repo):
             `ERROR: Required tool not found: uv` and delegates to no
             runtime; expected_exception = none.
     """
-    launcher = sandbox_repo / "scripts" / "templateastraluv.sh"
+    launcher = sandbox_repo / "scripts" / "githubtemplateastraluv.sh"
     shutil.copyfile(LAUNCHER_SCRIPT_PATH, launcher)
     launcher.chmod(0o755)
     result = subprocess.run(
         [str(launcher), "--help"],
+        check=False,
         capture_output=True,
         text=True,
         env={"PATH": RESTRICTED_PATH, "HOME": str(sandbox_repo)},
@@ -2145,13 +2142,15 @@ def test_launcher_missing_uv_exits_nonzero(sandbox_repo):
 
 
 def test_launcher_static_contract_uses_frozen_delegation():
-    """@brief TST-029 (CTN-013): delegation runs frozen against the lock.
+    """@brief TST-029 (CTN-013, DES-076): frozen delegation to the long name.
 
     @details expected_output = the launcher guards the delegation with
             `command -v uv` and delegates through
             `uv run --frozen --project` so the tracked `uv.lock` is
-            never rewritten; expected_exception = none.
+            never rewritten, binding the `githubtemplateastraluv`
+            long-name CLI module; expected_exception = none.
     """
     text = LAUNCHER_SCRIPT_PATH.read_text(encoding="utf-8")
     assert "command -v uv" in text
     assert "run --frozen --project" in text
+    assert "python -m githubtemplateastraluv" in text

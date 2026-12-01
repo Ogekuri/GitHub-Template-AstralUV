@@ -350,8 +350,10 @@ def _build_info_parameter(
         for token in param.enum
     ]
     details = [
-        f"Default : {json.dumps(param.default)} (restored via: "
-        f"--unset {canonical_path})",
+        (
+            f"Default : {json.dumps(param.default)} (restored via: "
+            f"--unset {canonical_path})"
+        ),
         f"Set cmd : --set {canonical_path} {param.default}",
         "Allowed Values:",
     ]

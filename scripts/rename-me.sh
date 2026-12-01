@@ -33,6 +33,11 @@
 # *       before the global `program` substitution (DES-067, A-15); the
 # *       current workflow file carries no program-name occurrence, so the
 # *       pre-pass is a no-op until one exists.
+# * @note The local-run launcher file `scripts/githubtemplateastraluv.sh`
+# *       carries the program source string in its basename, so the
+# *       `--program` rule instantiates it as `scripts/<program>.sh` and
+# *       rebinds its delegation to `python -m <program>` (DES-065,
+# *       DES-066, DES-076); no launcher-specific rename logic exists.
 # * @note The script resolves the template root from its own location and
 # *       never invokes git, so it also works on plain copies without a
 # *       `.git` directory (DES-061). After a successful rename the

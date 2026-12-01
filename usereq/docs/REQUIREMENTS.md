@@ -20,7 +20,7 @@ Project `githubtemplateastraluv`: a Python CLI application published on PyPI (`h
 
 Interface: text-only CLI in English; no GUI functionality is requested. Functional areas: management commands (`--help`, `--ver`, `--version`, `--upgrade`, `--uninstall`, with the `--develop` source modifier of `--upgrade`) independent from core logic; automatic online new-version check against PyPI throttled by an idle-time JSON cache; `--ver` dual-source report covering PyPI and GitHub; colored console notifications. Configurability: version-check parameters (endpoint, timeout, and idle-delays) remain hardcoded constants and stay unexposed (CTN-008); the automatic online check itself is switchable through the schema parameter `version_check:disable-version-check` (REQ-042..REQ-045); the cache location derives from the `$HOME` environment variable; notification colors are hardcoded in the embedded internal color JSON of the dedicated module `colors.py` (REQ-040); a JSON configuration CLI (`--get`, `--set`, `--unset`, `--print`, `--info`, `--print-raw`) persists schema state at `$HOME/.config/githubtemplateastraluv/config.json`. No application project-local configuration layer exists. Performance constraints: HTTPS timeout of 2 seconds; cache gating avoids redundant network calls.
 
-Component model: the CLI entry `src/githubtemplateastraluv/__main__.py` dispatches to management commands and core logic; a dedicated version-check component performs the HTTPS queries (PyPI JSON API for the gated check and the report, GitHub releases API for the report), cache persistence, and notification rendering before argument parsing; `scripts/templateastraluv.sh` wraps local execution. Repository tooling: `scripts/build.sh` packages the release into `dist/`, `scripts/clean.sh` removes every repository-internal execution-generated artifact so consecutive builds start from the identical state, and `scripts/pre-release-check.sh` verifies release readiness; `scripts/rename-me.sh` performs the one-shot template instantiation rename.
+Component model: the CLI entry `src/githubtemplateastraluv/__main__.py` dispatches to management commands and core logic; a dedicated version-check component performs the HTTPS queries (PyPI JSON API for the gated check and the report, GitHub releases API for the report), cache persistence, and notification rendering before argument parsing; `scripts/githubtemplateastraluv.sh` wraps local execution. Repository tooling: `scripts/build.sh` packages the release into `dist/`, `scripts/clean.sh` removes every repository-internal execution-generated artifact so consecutive builds start from the identical state, and `scripts/pre-release-check.sh` verifies release readiness; `scripts/rename-me.sh` performs the one-shot template instantiation rename.
 
 Keyword substitution mapping (skeleton initialization):
 
@@ -67,7 +67,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 
 ### 2.1 Project Functions
 - **PRJ-001**: MUST provide the Python CLI application `githubtemplateastraluv`, published on PyPI, installable as an Astral UV tool via `uv` and executable on-the-fly via `uvx`.
-- **PRJ-002**: MUST support local execution of the CLI through the launcher script `scripts/templateastraluv.sh`.
+- **PRJ-002**: MUST support local execution of the CLI through the launcher script `scripts/githubtemplateastraluv.sh`.
 - **PRJ-003**: MUST provide text-based management commands `--help`, `--ver`, `--version`, `--upgrade`, and `--uninstall`, implemented independently from the core application logic.
 - **PRJ-004**: MUST provide an automatic online new-version check that runs before CLI argument parsing and is throttled by an idle-time cache.
 - **PRJ-005**: MUST provide a text-only CLI interface in English; no GUI functionality is required.
@@ -80,7 +80,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 ### 2.2 Project Constraints
 - **CTN-001**: MUST initialize the repository by extracting `../skell.tgz` into the working directory, overwriting existing files and preserving empty directories.
 - **CTN-002**: MUST replace all seven keywords mapped in Section 1.2 with their resolved values in: `README.md`, `pyproject.toml`, `uv.lock`, `src/skell/core.py`, `scripts/skell.sh`, `src/skell/__main__.py`.
-- **CTN-003**: MUST rename `scripts/skell.sh` to `scripts/templateastraluv.sh` after keyword substitution.
+- **CTN-003**: MUST rename `scripts/skell.sh` to `scripts/githubtemplateastraluv.sh` after keyword substitution.
 - **CTN-004**: MUST rename the `src/skell` directory to `src/templateastraluv` after keyword substitution.
 - **CTN-005**: MUST generate application source files under `src/githubtemplateastraluv` following the pre-imposed skeleton schema.
 - **CTN-006**: MUST hardcode the version-check HTTPS timeout to 2 seconds.
@@ -89,8 +89,8 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **CTN-009**: MUST execute `--upgrade` and `--uninstall` side effects only on Linux, delegating to the installed `uv` command-line tool.
 - **CTN-010**: MUST NOT set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` or `ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION` in `.github/workflows/release-pypi.yml`.
 - **CTN-011**: MUST NOT execute destructive git commands (`git clean -fdx`, `git reset --hard`) inside `scripts/build.sh`, `scripts/clean.sh`, or `scripts/pre-release-check.sh`.
-- **CTN-012**: MUST validate `uv` availability in `scripts/templateastraluv.sh` before delegation and terminate non-zero with a diagnostic naming `uv` when missing.
-- **CTN-013**: MUST delegate from `scripts/templateastraluv.sh` through `uv run --frozen --project`, never rewriting the tracked `uv.lock`.
+- **CTN-012**: MUST validate `uv` availability in `scripts/githubtemplateastraluv.sh` before delegation and terminate non-zero with a diagnostic naming `uv` when missing.
+- **CTN-013**: MUST delegate from `scripts/githubtemplateastraluv.sh` through `uv run --frozen --project`, never rewriting the tracked `uv.lock`.
 - **CTN-014**: MUST re-verify `scripts/rename-me.sh` at every source change, updating its substitution coverage when sources add or remove template-string occurrences, and MUST re-execute its test.
 
 ## 3. Requirements
@@ -117,9 +117,9 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 ├── scripts/
 │   ├── build.sh
 │   ├── clean.sh
+│   ├── githubtemplateastraluv.sh
 │   ├── pre-release-check.sh
-│   ├── rename-me.sh
-│   └── templateastraluv.sh
+│   └── rename-me.sh
 ├── src/
 │   ├── githubtemplateastraluv/
 │   │   ├── __init__.py
@@ -206,6 +206,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-073**: MUST limit `README.md` source line breaks to structural boundaries: headings, list items, table rows, fenced code lines, HTML block tags, self-contained HTML element lines, blockquote lines, and blank separators.
 - **DES-074**: MUST initialize an absent configuration file as an empty JSON object holding no section or parameter entries.
 - **DES-075**: MUST NOT constrain the color or the font of the content characters rendered inside table cells.
+- **DES-076**: MUST bind the `scripts/githubtemplateastraluv.sh` launcher to the `githubtemplateastraluv` long-name CLI module (`python -m githubtemplateastraluv`).
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -312,7 +313,7 @@ Options:
 - **TST-026**: MUST verify REQ-045 by asserting `--ver` fetches PyPI and GitHub and refreshes the cache even when `disable-version-check` is `yes`.
 - **TST-027**: MUST verify REQ-046 with an unwritable cache directory in an isolated `$HOME`: the CLI still dispatches, exits 0, and prints no traceback.
 - **TST-028**: MUST verify REQ-047 with a mocked PyPI version carrying a non-integer suffix (e.g. `9.9.9rc1`): no error note prints and comparison uses leading integers.
-- **TST-029**: MUST verify CTN-012 and CTN-013 against `scripts/templateastraluv.sh`: a `uv`-less PATH exits non-zero with a diagnostic and the delegation argv contains `--frozen`.
+- **TST-029**: MUST verify CTN-012, CTN-013, and DES-076 against `scripts/githubtemplateastraluv.sh`: a `uv`-less PATH exits non-zero with a diagnostic and the delegation argv contains `--frozen` and the long-name module target.
 - **TST-030**: MUST verify DES-057 by parsing `pyproject.toml`: build-system requires contains `setuptools>=77.0.0` and no `wheel` entry.
 - **TST-031**: MUST verify DES-003 and REQ-048 by parsing `pyproject.toml`: `project.scripts` declares exactly the `githubtemplateastraluv` and `templateastraluv` entry points, both mapping to `githubtemplateastraluv.__main__:main`.
 - **TST-032**: MUST verify DES-059 and DES-060 by parsing `README.md`: upgrade rows match the mandated argv and no schema-empty or configurable-color claims remain.

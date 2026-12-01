@@ -7,7 +7,6 @@ import sys
 
 from githubtemplateastraluv.core import main
 
-
 ## @brief Trigger CLI dispatcher for module-execution entrypoint.
 # @details Invokes `main()` and propagates returned exit code via
 #          `sys.exit(...)`.

@@ -7,8 +7,8 @@ paths only; no line numbers. Process IDs are stable.
 
 | ID | Type | Parent process | Role | Entrypoint symbol(s) | Defining file(s) |
 | --- | --- | --- | --- | --- | --- |
-| `PROC:launcher` | process | none (user shell) | Local-run wrapper resolving the project root, validating `uv`, and delegating to the frozen uv runtime | `scripts/templateastraluv.sh` (bash top-level execution) | `scripts/templateastraluv.sh` |
-| `PROC:uv-runtime` | process | `PROC:launcher` | Transient uv process that resolves/creates the project virtual environment and launches the CLI | uv CLI argv: `run --frozen --project <BASE_DIR> python -m githubtemplateastraluv` | `scripts/templateastraluv.sh` |
+| `PROC:launcher` | process | none (user shell) | Local-run wrapper resolving the project root, validating `uv`, and delegating to the frozen uv runtime | `scripts/githubtemplateastraluv.sh` (bash top-level execution) | `scripts/githubtemplateastraluv.sh` |
+| `PROC:uv-runtime` | process | `PROC:launcher` | Transient uv process that resolves/creates the project virtual environment and launches the CLI | uv CLI argv: `run --frozen --project <BASE_DIR> python -m githubtemplateastraluv` | `scripts/githubtemplateastraluv.sh` |
 | `PROC:main` | process | `PROC:uv-runtime` (via launcher) or user interpreter | CLI application process: gated version check plus management-command and configuration-CLI dispatch | `githubtemplateastraluv.__main__:main` (bound to both the `githubtemplateastraluv` and `templateastraluv` console scripts); module guard `python -m githubtemplateastraluv` | `src/githubtemplateastraluv/__main__.py`, `src/githubtemplateastraluv/core.py`, `src/githubtemplateastraluv/config.py`, `src/githubtemplateastraluv/config_render.py`, `src/githubtemplateastraluv/colors.py` |
 | `PROC:uv-tool-manage` | process | `PROC:main` | Transient child process executing `uv tool install --reinstall --refresh` (PyPI reinstallation lifting receipt pins), `uv tool install --reinstall` (develop), `uv tool install` (forced variants), or `uv tool uninstall` (Linux only) | uv CLI argv from `UPGRADE_COMMAND` / `UPGRADE_FORCE_COMMAND` / `UPGRADE_DEVELOP_COMMAND` / `UPGRADE_DEVELOP_FORCE_COMMAND` / `UNINSTALL_COMMAND` | `src/githubtemplateastraluv/management.py` |
 | `PROC:build-tooling` | process | none (user shell) | Release-packaging wrapper validating the toolchain, restoring the clean startup state via `scripts/clean.sh`, pruning stale generated artifacts, and delegating the build | `scripts/build.sh` (bash top-level execution) | `scripts/build.sh` |
@@ -28,10 +28,10 @@ detected.
 
 ### PROC:launcher
 
-- Entrypoint(s): bash interpreter executing `scripts/templateastraluv.sh`
+- Entrypoint(s): bash interpreter executing `scripts/githubtemplateastraluv.sh`
   top-level statements.
 - Lifecycle/trigger: starts on user invocation of
-  `scripts/templateastraluv.sh`; resolves the absolute script path, derives
+  `scripts/githubtemplateastraluv.sh`; resolves the absolute script path, derives
   the base and project root directories, rejects execution when the base
   directory differs from the git root, validates `uv` availability
   (non-zero exit with a diagnostic when missing), then replaces itself
@@ -459,14 +459,14 @@ detected.
 
 | # | Direction | Mechanism | Endpoint / Channel | Payload / Data shape | Declaration file path(s) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `PROC:launcher` -> `PROC:uv-runtime` | process `exec` replacement, stdio inherited | uv CLI (`run --frozen --project`) | argv: base directory, `--frozen`, `python -m githubtemplateastraluv`, user arguments | `scripts/templateastraluv.sh` |
-| 2 | `PROC:uv-runtime` -> `PROC:main` | child-process spawn, stdio inherited | `python -m githubtemplateastraluv` execution | argv passthrough; CLI exit status returned to uv | `scripts/templateastraluv.sh`, `src/githubtemplateastraluv/__main__.py` |
+| 1 | `PROC:launcher` -> `PROC:uv-runtime` | process `exec` replacement, stdio inherited | uv CLI (`run --frozen --project`) | argv: base directory, `--frozen`, `python -m githubtemplateastraluv`, user arguments | `scripts/githubtemplateastraluv.sh` |
+| 2 | `PROC:uv-runtime` -> `PROC:main` | child-process spawn, stdio inherited | `python -m githubtemplateastraluv` execution | argv passthrough; CLI exit status returned to uv | `scripts/githubtemplateastraluv.sh`, `src/githubtemplateastraluv/__main__.py` |
 | 3 | `PROC:main` -> `PROC:uv-tool-manage` | `subprocess.run` spawn, stdio inherited | uv CLI `tool install` / `tool uninstall` | `UPGRADE_COMMAND` / `UPGRADE_FORCE_COMMAND` / `UPGRADE_DEVELOP_COMMAND` / `UPGRADE_DEVELOP_FORCE_COMMAND` / `UNINSTALL_COMMAND` argv; `returncode` propagated | `src/githubtemplateastraluv/management.py` |
 | 4 | `PROC:main` -> PyPI (network) | HTTPS GET via `urllib.request.urlopen`, 2 s timeout | `https://pypi.org/pypi/githubtemplateastraluv/json` | JSON object with `info.version` latest published version | `src/githubtemplateastraluv/version_check.py` |
 | 5 | `PROC:main` -> GitHub API (network) | HTTPS GET via `urllib.request.urlopen`, 2 s timeout | `https://api.github.com/repos/Ogekuri/GitHub-Template-AstralUV/releases/latest` | JSON object with `tag_name` release tag | `src/githubtemplateastraluv/version_check.py` |
 | 6 | `PROC:main` -> filesystem (cache) | JSON file read/write with parent-directory creation (best-effort write, REQ-046) | `$HOME/.cache/githubtemplateastraluv/check_version_idle-time.json` | four-field JSON: `last_check_epoch`, `last_check_human`, `idle_time_epoch`, `idle_time_human` | `src/githubtemplateastraluv/version_check.py` |
 | 7 | `PROC:main` -> stdout | `print()` (optionally ANSI SGR configured colors, default bright green 92 / bright red 91) | console stdout | help screen text, three-row aligned version report, availability/error notifications, configuration JSON (`--get`), configuration trees (`--print`/`--info`), raw file bytes (`--print-raw`) | `src/githubtemplateastraluv/core.py`, `src/githubtemplateastraluv/management.py`, `src/githubtemplateastraluv/version_check.py`, `src/githubtemplateastraluv/config.py`, `src/githubtemplateastraluv/config_render.py` |
-| 8 | `PROC:launcher` -> stderr | shell `echo` diagnostics | console stderr | project-root resolution errors | `scripts/templateastraluv.sh` |
+| 8 | `PROC:launcher` -> stderr | shell `echo` diagnostics | console stderr | project-root resolution errors | `scripts/githubtemplateastraluv.sh` |
 | 9 | `PROC:main` -> filesystem (configuration) | JSON file read/write with parent-directory creation, temporary-file fsync, and `os.replace` atomic swap | `$HOME/.config/githubtemplateastraluv/config.json` | validated non-default delta JSON object (`version_check:disable-version-check` persisted only when it differs from its schema default; schema-known absent entries read as defaults; also read tolerantly at startup before dispatch); raw bytes for `--print-raw` | `src/githubtemplateastraluv/config.py` |
 | 10 | `PROC:main` -> stderr | `print(..., file=sys.stderr)` | console stderr | `Error: ...` configuration diagnostics with exit status 1 | `src/githubtemplateastraluv/config.py`, `src/githubtemplateastraluv/config_render.py` |
 | 11 | `PROC:build-tooling` -> `PROC:uv-build-runtime` | child-process spawn, stdio inherited | uv CLI `run --frozen --with build python -m build` | argv with repository-root cwd; generated sdist/wheel in `dist/`; `returncode` propagated | `scripts/build.sh` |

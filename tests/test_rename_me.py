@@ -199,8 +199,9 @@ def test_rename_me_complete_rename_removes_all_source_strings() -> None:
              diagnostics on failure, self-removal of the copied script
              (DES-069), the TST-034 residual-free contract over names and
              text contents, and the positive instantiation of the new
-             identity across the renamed launcher, package, and skeleton
-             directories (DES-066).
+             identity across the renamed program-named launcher
+             (`scripts/<program>.sh`, DES-066/DES-076), package, and
+             skeleton directories (DES-066).
     @return {None}
     """
     work_root = TEMP_ROOT / f"rename-me-complete-{os.getpid()}"
@@ -221,7 +222,7 @@ def test_rename_me_complete_rename_removes_all_source_strings() -> None:
         )
         _assert_no_source_strings(copy_root)
         assert (copy_root / "src" / RENAMED_PROGRAM / "__main__.py").is_file()
-        assert (copy_root / "scripts" / f"{RENAMED_SHORTNAME}.sh").is_file()
+        assert (copy_root / "scripts" / f"{RENAMED_PROGRAM}.sh").is_file()
         assert (copy_root / "src" / RENAMED_SHORTNAME / "core.py").is_file()
     finally:
         shutil.rmtree(work_root, ignore_errors=True)

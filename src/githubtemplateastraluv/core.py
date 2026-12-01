@@ -14,8 +14,9 @@ from githubtemplateastraluv import (
     management,
     version_check,
 )
+
 # `__version__` is the single version source (package __init__, skeleton
-# schema); mirrored by pyproject.toml, scripts/templateastraluv.sh,
+# schema); mirrored by pyproject.toml, scripts/githubtemplateastraluv.sh,
 # README.md, and uv.lock.
 
 

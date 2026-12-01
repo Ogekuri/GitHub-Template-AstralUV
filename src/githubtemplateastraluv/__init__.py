@@ -6,11 +6,11 @@
 ## @brief Store semantic version string for package metadata.
 # @details Used by CLI usage/version output and by release automation
 #          checks; single source of truth consumed by core.main dispatch
-#          and mirrored in pyproject.toml, scripts/templateastraluv.sh,
+#          and mirrored in pyproject.toml, scripts/githubtemplateastraluv.sh,
 #          README.md, and uv.lock.
 __version__ = "0.1.0"
 
-from githubtemplateastraluv.core import main  # noqa: F401
+from githubtemplateastraluv.core import main
 
 ## @brief Enumerate public symbols exported by package root.
 # @details Constrains wildcard-import surface to the version constant and

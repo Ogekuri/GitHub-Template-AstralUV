@@ -125,7 +125,7 @@ githubtemplateastraluv --upgrade --develop --force
 ## Run locally from the repository
 
 ```bash
-./scripts/templateastraluv.sh --help
+./scripts/githubtemplateastraluv.sh --help
 ```
 
 The launcher resolves the repository root and delegates to `uv run --frozen --project <root> python -m githubtemplateastraluv`.
@@ -250,7 +250,7 @@ On every invocation the tool runs an online new-version check **before** argumen
 
 | Script | Purpose |
 | --- | --- |
-| `scripts/templateastraluv.sh` | Local-run launcher delegating to `uv run --project <root> python -m githubtemplateastraluv`. |
+| `scripts/githubtemplateastraluv.sh` | Local-run launcher delegating to `uv run --project <root> python -m githubtemplateastraluv`. |
 | `scripts/build.sh` | Release packager: cleans the generated state, removes stale `dist/*.tar.gz`/`dist/*.whl`, builds `uv run --frozen --with build python -m build`, and verifies the produced sdist and wheel. |
 | `scripts/clean.sh` | Removes every repository-internal execution-generated artifact and restores the canonical startup state. |
 | `scripts/pre-release-check.sh` | Fail-fast release verification (syntax, compileall, pytest, out-of-tree build, artifact validation) with baseline-guarded cleanup. |

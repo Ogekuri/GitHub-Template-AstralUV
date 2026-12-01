@@ -22,13 +22,13 @@
 
 ## Imports
 ```
-from githubtemplateastraluv.core import main  # noqa: F401
+from githubtemplateastraluv.core import main
 ```
 
 
 ---
 
-# __main__.py | Python | 15L | 0 symbols | 2 imports | 8 comments
+# __main__.py | Python | 14L | 0 symbols | 2 imports | 8 comments
 > Path: `src/githubtemplateastraluv/__main__.py`
 
 ## Imports
@@ -326,7 +326,7 @@ message embeds schema-valid usage examples.
 
 ---
 
-# config_render.py | Python | 501L | 18 symbols | 6 imports | 41 comments
+# config_render.py | Python | 503L | 18 symbols | 6 imports | 41 comments
 > Path: `src/githubtemplateastraluv/config_render.py`
 
 ## Imports
@@ -441,7 +441,7 @@ ancestor has a later sibling (REQ-019 connector grammar).
 
 ### fn `def _build_info_parameter(` `priv` (L324-326)
 
-### fn `def build_print_root(` (L370-372)
+### fn `def build_print_root(` (L372-374)
 - @brief Build an `--info` node for one selection parameter.
 - @details Heading reads `Token - [Type: constraints] description`;
 attached details are the Default line with its restore
@@ -452,7 +452,7 @@ schema-valid example value, and the `Allowed Values` table
 - @param param {config.ParamSpec} Parameter schema descriptor.
 - @return {ConfigNode} Parameter node with documentation details.
 
-### fn `def build_info_root(payload: dict[str, Any], path: str | None) -> ConfigNode` (L412-444)
+### fn `def build_info_root(payload: dict[str, Any], path: str | None) -> ConfigNode` (L414-446)
 - @brief Build the display root for `--print`.
 - @brief Build the display root for `--info`.
 - @details Without a path the virtual `Application_Configuration` root
@@ -470,18 +470,18 @@ followed by its real descendants, without invented ancestors
 - @satisfies DES-058
 - @satisfies DES-058
 
-### fn `def _fail(error: config.ConfigError) -> int` `priv` (L445-454)
+### fn `def _fail(error: config.ConfigError) -> int` `priv` (L447-456)
 - @brief Report a rendering-command failure on stderr.
 - @param error {config.ConfigError} Failure carrying the diagnostic.
 - @return {int} Always 1 (REQ-023).
 
-### fn `def handle_print(args: list[str]) -> int` (L455-479)
+### fn `def handle_print(args: list[str]) -> int` (L457-481)
 - @brief Execute `--print [Path]` (REQ-019).
 - @details Bootstraps storage, loads the schema-shaped display view via `config.load_display` so content persisted by an older schema version never blocks rendering (DES-010, TST-008), builds the display tree, and prints the rendering on stdout; genuine failures (absent, unreadable, malformed JSON, or non-object file; invalid operands or paths) print nothing on stdout and report one stderr diagnostic with exit 1 (REQ-023).
 - @param args {list[str]} CLI argument tokens excluding program name.
 - @return {int} 0 on success; 1 on failure.
 
-### fn `def handle_info(args: list[str]) -> int` (L480-502)
+### fn `def handle_info(args: list[str]) -> int` (L482-504)
 - @brief Execute `--info [Path]` (REQ-020).
 - @details Shares the renderer with `--print` and loads the same schema-shaped display view via `config.load_display` so content persisted by an older schema version never blocks rendering (DES-010, TST-008); renders schema documentation with defaults and complete command examples; genuine failures print nothing on stdout and report one stderr diagnostic with exit 1 (REQ-023).
 - @param args {list[str]} CLI argument tokens excluding program name.
@@ -503,16 +503,16 @@ followed by its real descendants, without invented ancestors
 |`_build_print_parameter`|fn|priv|262-265|def _build_print_parameter(|
 |`_build_info_section`|fn|priv|293-323|def _build_info_section(section: config.SectionSpec) -> C...|
 |`_build_info_parameter`|fn|priv|324-326|def _build_info_parameter(|
-|`build_print_root`|fn|pub|370-372|def build_print_root(|
-|`build_info_root`|fn|pub|412-444|def build_info_root(payload: dict[str, Any], path: str | ...|
-|`_fail`|fn|priv|445-454|def _fail(error: config.ConfigError) -> int|
-|`handle_print`|fn|pub|455-479|def handle_print(args: list[str]) -> int|
-|`handle_info`|fn|pub|480-502|def handle_info(args: list[str]) -> int|
+|`build_print_root`|fn|pub|372-374|def build_print_root(|
+|`build_info_root`|fn|pub|414-446|def build_info_root(payload: dict[str, Any], path: str | ...|
+|`_fail`|fn|priv|447-456|def _fail(error: config.ConfigError) -> int|
+|`handle_print`|fn|pub|457-481|def handle_print(args: list[str]) -> int|
+|`handle_info`|fn|pub|482-504|def handle_info(args: list[str]) -> int|
 
 
 ---
 
-# core.py | Python | 82L | 1 symbols | 2 imports | 11 comments
+# core.py | Python | 83L | 1 symbols | 2 imports | 11 comments
 > Path: `src/githubtemplateastraluv/core.py`
 
 ## Imports
@@ -523,7 +523,7 @@ from githubtemplateastraluv import (
 
 ## Definitions
 
-### fn `def main(argv: list[str] | None = None) -> int` (L22-83)
+### fn `def main(argv: list[str] | None = None) -> int` (L23-84)
 - @brief Execute the gated version check, then dispatch commands.
 - @details Dispatch order: `--help` or no arguments -> help screen; `--ver` / `--version` -> aligned three-row version report fetching PyPI and GitHub with the gate bypassed (REQ-002, REQ-027..REQ-031); then `--upgrade`, optionally with the `--develop` source modifier selecting the GitHub development source (REQ-032..REQ-034) and the `--force` auxiliary modifier forcing the full re-download and reinstallation (REQ-035..REQ-038); then `--uninstall`; then the additive configuration CLI commands `--get`, `--set`, `--unset`, `--print-raw`, `--print`, `--info` (PRJ-006); unknown input falls back to the help screen. Non-forced invocations execute the gated PyPI check before dispatch (REQ-007), suppressed entirely when the configuration switch `version_check:disable-version-check` is enabled (REQ-043) and always restored when the configuration is unreadable or missing (REQ-044); `--ver` / `--version` bypass both the gate and the switch (REQ-045). Existing management dispatch and observable behavior are unchanged by the configuration branches (REQ-016..REQ-021).
 - @param argv {list[str] | None} CLI arguments excluding the program name; None resolves to `sys.argv[1:]`.
@@ -533,7 +533,7 @@ from githubtemplateastraluv import (
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`main`|fn|pub|22-83|def main(argv: list[str] | None = None) -> int|
+|`main`|fn|pub|23-84|def main(argv: list[str] | None = None) -> int|
 
 
 ---
@@ -785,7 +785,7 @@ or `now_epoch >= idle_time_epoch`; otherwise it stays closed.
 
 ## Imports
 ```
-from .core import main  # noqa: F401
+from .core import main
 ```
 
 
@@ -796,8 +796,8 @@ from .core import main  # noqa: F401
 
 ## Imports
 ```
-from .core import main
 import sys
+from .core import main
 ```
 
 

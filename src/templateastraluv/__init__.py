@@ -6,7 +6,7 @@
 # @details Used by CLI usage/version output and by release automation checks.
 __version__ = "0.1.0"
 
-from .core import main  # noqa: F401
+from .core import main
 
 ## @brief Enumerate public symbols exported by package root.
 # @details Constrains wildcard-import surface to the version constant and CLI main callable.
