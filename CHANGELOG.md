@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.1](https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.1) - 2026-12-01
+### 🐛  Bug Fixes
+- resolve 44 ruff findings; finalize launcher rename [useReq] *(tests)*
+  Clean every pre-existing ruff 0.17.6 finding across the test suite
+  (SIM117, PLW1510, ISC004, FLY002, PLR0402, I001, FURB188, EXE001) with
+  behavior preserved: 'uv run pytest -q' stays at 70 passed / 0 failed.
+  Finalize the launcher rename delta: scripts/templateastraluv.sh becomes
+  scripts/githubtemplateastraluv.sh bound to the long-name CLI module
+  (DES-076, PRJ-002, CTN-012, CTN-013); SRS updates PRJ-002, CTN-003,
+  CTN-012, CTN-013, TST-029 and new DES-076; rename-me.sh gains the
+  launcher-instantiation note (CTN-014); WORKFLOW.md launcher paths and
+  REFERENCES.md refreshed.
+
 ## [0.1.0](https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0) - 2026-11-30
 ### ⛰️  Features
 - add TODO and line-wrap mandates, unwrap README paragraphs [useReq] *(README)*
@@ -200,5 +213,7 @@
 # History
 
 - \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
+- \[0.1.1\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.1
 
 [0.1.0]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
+[0.1.1]: https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.1

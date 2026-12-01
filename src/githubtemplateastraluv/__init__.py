@@ -8,7 +8,7 @@
 #          checks; single source of truth consumed by core.main dispatch
 #          and mirrored in pyproject.toml, scripts/githubtemplateastraluv.sh,
 #          README.md, and uv.lock.
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from githubtemplateastraluv.core import main
 
