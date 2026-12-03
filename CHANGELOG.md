@@ -1,7 +1,22 @@
 # Changelog
 
-## [0.1.1](https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.1) - 2026-12-01
+## [0.1.2](https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.2) - 2026-12-03
+### ⛰️  Features
+- Add static check on scripts/pre-release-check.sh script.
+
 ### 🐛  Bug Fixes
+- make static-check and pre-release gates pass [useReq] *(verification)*
+  tests: add targeted bandit nosec suppressions (B101/B404/B603 B607)
+  with a justified suppression-policy note; 262 findings drop to 0 and
+  the sandbox dummy test carries nosec B101 (DES-077..DES-081).
+  scripts: make tracked shell scripts shellcheck-clean; SC2329
+  directives for trap/indirect-invoked functions, drop dead final_status
+  local, guard rm -rf with ${var:?} (SC2115), directive for the
+  documented SCRIPT_NAME (DES-029).
+  Verify: req-static-check all OK; cli-usereq static-check exit 0;
+  uv run pytest 70 passed; ./scripts/pre-release-check.sh exit 0 with
+  baseline integrity (TST-017, TST-018).
+  docs: regenerate usereq/docs/REFERENCES.md via req-references.
 - resolve 44 ruff findings; finalize launcher rename [useReq] *(tests)*
   Clean every pre-existing ruff 0.17.6 finding across the test suite
   (SIM117, PLW1510, ISC004, FLY002, PLR0402, I001, FURB188, EXE001) with
@@ -213,7 +228,7 @@
 # History
 
 - \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
-- \[0.1.1\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.1
+- \[0.1.2\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.2
 
 [0.1.0]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
-[0.1.1]: https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.1
+[0.1.2]: https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.2
