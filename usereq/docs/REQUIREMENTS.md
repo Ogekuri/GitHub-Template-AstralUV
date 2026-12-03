@@ -207,6 +207,11 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-074**: MUST initialize an absent configuration file as an empty JSON object holding no section or parameter entries.
 - **DES-075**: MUST NOT constrain the color or the font of the content characters rendered inside table cells.
 - **DES-076**: MUST bind the `scripts/githubtemplateastraluv.sh` launcher to the `githubtemplateastraluv` long-name CLI module (`python -m githubtemplateastraluv`).
+- **DES-077**: MUST run a static source-code check among the initial verification phases of `scripts/pre-release-check.sh`, after the Python bytecode-compilation phase and before the build verifications.
+- **DES-078**: MUST execute the static check with the exact syntax `cli-usereq static-check --prj-base <PROJECT BASE> >/dev/null`, discarding standard output.
+- **DES-079**: MUST pass the repository root resolved by DES-026 as `<PROJECT BASE>`.
+- **DES-080**: MUST treat a `cli-usereq` executable missing from PATH as a failed check terminating non-zero.
+- **DES-081**: MUST treat any non-zero `cli-usereq static-check` exit status as a failed check.
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.

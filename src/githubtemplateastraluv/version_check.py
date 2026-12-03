@@ -199,7 +199,7 @@ def _fetch_latest_pypi_version() -> str:
     @satisfies REQ-009 REQ-028 CTN-006
     """
     request = urllib.request.Request(_PYPI_JSON_ENDPOINT)
-    with urllib.request.urlopen(
+    with urllib.request.urlopen(  # nosec B310 - hardcoded HTTPS endpoint (REQ-009, REQ-028).
         request, timeout=_HTTP_TIMEOUT_SECONDS
     ) as response:
         payload = json.loads(response.read().decode("utf-8"))
@@ -228,7 +228,7 @@ def _fetch_latest_github_version() -> str:
         _GITHUB_RELEASES_ENDPOINT,
         headers={"Accept": "application/vnd.github+json"},
     )
-    with urllib.request.urlopen(
+    with urllib.request.urlopen(  # nosec B310 - hardcoded HTTPS endpoint (REQ-029).
         request, timeout=_HTTP_TIMEOUT_SECONDS
     ) as response:
         payload = json.loads(response.read().decode("utf-8"))

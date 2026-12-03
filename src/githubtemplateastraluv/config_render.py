@@ -30,6 +30,8 @@ _EDGE_LAST = "└── "
 _ROOT_HEADING_PRINT = "Application_Configuration - Current configuration"
 ## @brief Display heading of the virtual root in `--info` mode.
 _ROOT_HEADING_INFO = "Application_Configuration - Configuration schema and command reference"
+## @brief Token of the virtual whole-tree root node; never a CLI path.
+_VIRTUAL_ROOT_NAME = "Application_Configuration"
 
 
 @dataclass
@@ -387,7 +389,7 @@ def build_print_root(
     """
     if path is None:
         return ConfigNode(
-            token="Application_Configuration",
+            token=_VIRTUAL_ROOT_NAME,
             canonical_path=None,
             kind="virtual-root",
             heading=_ROOT_HEADING_PRINT,
@@ -424,7 +426,7 @@ def build_info_root(payload: dict[str, Any], path: str | None) -> ConfigNode:
     """
     if path is None:
         return ConfigNode(
-            token="Application_Configuration",
+            token=_VIRTUAL_ROOT_NAME,
             canonical_path=None,
             kind="virtual-root",
             heading=_ROOT_HEADING_INFO,

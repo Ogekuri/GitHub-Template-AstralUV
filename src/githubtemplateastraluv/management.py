@@ -5,7 +5,7 @@
 # @details Implements exact help-screen rendering, `uv tool` install and
 #          uninstall lifecycle with Linux-only execution gating, and the
 #          manual-command fallback for non-Linux platforms.
-import subprocess
+import subprocess  # nosec B404 - subprocess is the mandated uv delegation mechanism (REQ-003, REQ-005, CTN-009).
 import sys
 
 ## @brief Canonical program name used across help text and uv commands.
@@ -259,7 +259,7 @@ def cmd_upgrade(develop: bool = False, force: bool = False) -> int:
         print("WARNING: --upgrade executes automatically on Linux only.")
         print(f"Run manually: {' '.join(command)}")
         return 0
-    completed = subprocess.run(command, check=False)
+    completed = subprocess.run(command, check=False)  # nosec B603 - argv is a hardcoded module constant; no untrusted input (REQ-003, REQ-032, REQ-035, REQ-036).
     return int(completed.returncode)
 
 
@@ -278,5 +278,5 @@ def cmd_uninstall() -> int:
         print("WARNING: --uninstall executes automatically on Linux only.")
         print(f"Run manually: {' '.join(UNINSTALL_COMMAND)}")
         return 0
-    completed = subprocess.run(UNINSTALL_COMMAND, check=False)
+    completed = subprocess.run(UNINSTALL_COMMAND, check=False)  # nosec B603 - argv is a hardcoded module constant; no untrusted input (REQ-005).
     return int(completed.returncode)

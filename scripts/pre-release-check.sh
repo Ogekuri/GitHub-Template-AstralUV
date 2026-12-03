@@ -9,9 +9,11 @@
 # * @details Executes, fail-fast, every check applicable to this project:
 # *          toolchain validation, tracked shell-script syntax validation
 # *          (`bash -n`, plus ShellCheck when installed), Python bytecode
-# *          compilation of tracked sources and tests, the full pytest suite,
-# *          a complete build into an out-of-tree temporary directory, and
-# *          structural validation of the produced release artifacts. A
+# *          compilation of tracked sources and tests, the static
+# *          source-code check via `cli-usereq static-check`, the full
+# *          pytest suite, a complete build into an out-of-tree temporary
+# *          directory, and structural validation of the produced release
+# *          artifacts. A
 # *          trap-based cleanup removes every execution-generated path
 # *          (untracked and ignored git-status entries absent from the
 # *          pre-execution baseline) on success and on any failure, then
@@ -23,7 +25,8 @@
 # * @post On success the repository is exactly as clean as before the run and
 # *       no build artifact remains; on failure the exit status is non-zero.
 # * @satisfies PRJ-008 DES-026 DES-027 DES-028 DES-029 DES-030 DES-031 DES-032
-# *            DES-033 DES-034 DES-035 DES-036 DES-037 DES-038 CTN-011
+# *            DES-033 DES-034 DES-035 DES-036 DES-037 DES-038 DES-077 DES-078
+# *            DES-079 DES-080 DES-081 CTN-011
 # */
 
 #/**
@@ -191,6 +194,28 @@ run_shell_syntax_checks() {
 }
 
 #/**
+# * @brief Run the static source-code verification phase via `cli-usereq`.
+# * @details Requires the `cli-usereq` executable on PATH: a missing
+# *          executable is itself a failed check and returns non-zero with
+# *          a named diagnostic. The mandated command form is executed
+# *          verbatim with standard output discarded (`>/dev/null`) to
+# *          suppress verbose checker reports; stderr stays attached so
+# *          checker diagnostics remain visible. Any non-zero static-check
+# *          exit status is propagated so the caller fails the phase.
+# * @return Status 0 when `cli-usereq static-check` reports no finding;
+# *         status 1 with a diagnostic naming `cli-usereq` when the tool
+# *         is absent from PATH; the static-check status otherwise.
+# * @satisfies DES-077 DES-078 DES-079 DES-080 DES-081
+# */
+run_static_source_check() {
+    if ! command -v cli-usereq > /dev/null 2>&1; then
+        echo "ERROR: Required tool not found: cli-usereq" >&2
+        return 1
+    fi
+    cli-usereq static-check --prj-base "${PROJECT_ROOT}" > /dev/null
+}
+
+#/**
 # * @brief Remove every execution-generated path, then verify integrity.
 # * @details Snapshots the current `git status --porcelain --ignored`
 # *          output and removes exactly the untracked (`??`) and ignored
@@ -337,6 +362,18 @@ run_check "shell-script-syntax" run_shell_syntax_checks
 # * @satisfies DES-030
 # */
 run_check "python-bytecode-compilation" uv run python -m compileall -q src tests
+
+#/**
+# * @brief Run the static source-code verification phase.
+# * @details Positioned among the initial verification phases, after the
+# *          Python bytecode-compilation phase and before the build
+# *          verifications; executes `cli-usereq static-check --prj-base
+# *          <PROJECT BASE> >/dev/null` with `<PROJECT BASE>` equal to the
+# *          resolved repository root. A missing `cli-usereq` executable
+# *          or any non-zero static-check status aborts the run.
+# * @satisfies DES-077 DES-078 DES-079 DES-080 DES-081
+# */
+run_check "static-source-check" run_static_source_check
 
 #/**
 # * @brief Run the complete unit-test suite phase.
