@@ -97,6 +97,7 @@ mkdir -p "${BUILD_OUT_DIR}"
 # *          trigger the EXIT trap and full cleanup.
 # * @satisfies DES-034 DES-035 DES-038
 # */
+# shellcheck disable=SC2329  # invoked via the EXIT trap registration
 on_exit() {
     local exit_code=$?
     trap - EXIT
@@ -162,6 +163,7 @@ run_check() {
 # *         script otherwise.
 # * @satisfies DES-029
 # */
+# shellcheck disable=SC2329  # invoked indirectly via run_check "$@"
 run_shell_syntax_checks() {
     local tracked_scripts script_file
     if ! tracked_scripts=$(git -C "${PROJECT_ROOT}" ls-files '*.sh'); then
@@ -207,6 +209,7 @@ run_shell_syntax_checks() {
 # *         is absent from PATH; the static-check status otherwise.
 # * @satisfies DES-077 DES-078 DES-079 DES-080 DES-081
 # */
+# shellcheck disable=SC2329  # invoked indirectly via run_check "$@"
 run_static_source_check() {
     if ! command -v cli-usereq > /dev/null 2>&1; then
         echo "ERROR: Required tool not found: cli-usereq" >&2
@@ -230,9 +233,10 @@ run_static_source_check() {
 # *         status 1 otherwise.
 # * @satisfies DES-034 DES-035 DES-036 DES-037
 # */
+# shellcheck disable=SC2329  # invoked from the trap-invoked on_exit handler
 cleanup_and_verify() {
     local cleanup_rc=0
-    local entry entry_path final_status
+    local entry entry_path
     if ! git -C "${PROJECT_ROOT}" -c core.quotepath=false status --porcelain --ignored > "${CURRENT_FILE}"; then
         echo "ERROR: unable to compute the repository status during cleanup." >&2
         return 1
@@ -248,7 +252,7 @@ cleanup_and_verify() {
         fi
         if [ -e "${PROJECT_ROOT}/${entry_path}" ] || [ -L "${PROJECT_ROOT}/${entry_path}" ]; then
             echo "==> [CLEANUP] removing generated path: ${entry_path}"
-            rm -rf -- "${PROJECT_ROOT}/${entry_path}" || cleanup_rc=1
+            rm -rf -- "${PROJECT_ROOT:?}/${entry_path:?}" || cleanup_rc=1
         fi
     done < "${CURRENT_FILE}"
     if ! git -C "${PROJECT_ROOT}" -c core.quotepath=false status --porcelain --ignored > "${FINAL_FILE}"; then

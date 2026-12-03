@@ -20,6 +20,7 @@ SCRIPT_PATH=$(dirname "$FULL_PATH")
 # * @brief Extract filename component of resolved script path.
 # * @details Derived from FULL_PATH via `basename`. Available for diagnostics.
 # */
+# shellcheck disable=SC2034  # kept available for diagnostics per the contract above
 SCRIPT_NAME=$(basename "$FULL_PATH")
 
 #/**

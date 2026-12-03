@@ -42,12 +42,21 @@
 #            from the child environments.
 #          - Execution plan (dev signal): `uv run pytest` from the project
 #            root; CI gates L0 -> L1 -> L2 fail-fast outside test bodies.
+# @note Bandit suppression policy (static-check gate DES-077..DES-081):
+#       inline targeted suppressions only, each justified line-level
+#       (Google_Python_Style_Guide 2.1.3-2.1.4): `# nosec B101` marks
+#       pytest `assert` statements, the mandated assertion mechanism of
+#       TST-001..TST-036 executed only under pytest; `# nosec B404` on
+#       `import subprocess` and `# nosec B603 B607` on `subprocess.run`
+#       sites mark controlled repository-local script launches or mocked
+#       spawns with captured stdio (TST-003, TST-004, TST-033); no
+#       untrusted input reaches any spawned process.
 import email.message
 import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import tarfile
 import time
 import tomllib
@@ -224,8 +233,8 @@ def test_no_args_prints_exact_help_and_runs_gated_check(
         version_check.urllib.request, "urlopen"
     ) as urlopen_mock:
         exit_code = core.main([])
-    assert exit_code == 0
-    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
+    assert exit_code == 0  # nosec B101
+    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"  # nosec B101
     check_mock.assert_called_once_with(core.__version__, False)
     urlopen_mock.assert_not_called()
 
@@ -238,8 +247,8 @@ def test_help_flag_prints_exact_help(isolated_home, capsys):
     """
     with mock.patch.object(version_check, "run_version_check"):
         exit_code = core.main(["--help"])
-    assert exit_code == 0
-    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
+    assert exit_code == 0  # nosec B101
+    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"  # nosec B101
 
 
 def test_ver_report_prints_aligned_rows_despite_fresh_cache(
@@ -264,13 +273,13 @@ def test_ver_report_prints_aligned_rows_despite_fresh_cache(
     ):
         exit_code = core.main(["--ver"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert out == (
+    assert exit_code == 0  # nosec B101
+    assert out == (  # nosec B101
         f"Current Installed : {core.__version__}\n"
         "Latest @ PyPI     : 9.9.9\n"
         "Latest @ GitHub   : 8.8.8\n"
     )
-    assert urlopen_mock.call_count == 2
+    assert urlopen_mock.call_count == 2  # nosec B101
     _assert_cache_fields(isolated_home, 3600)
 
 
@@ -289,18 +298,18 @@ def test_disable_version_check_yes_skips_gated_check(
         isolated_home,
         '{"version_check": {"disable-version-check": "yes"}}\n',
     )
-    assert config.version_check_disabled() is True
+    assert config.version_check_disabled() is True  # nosec B101
     with mock.patch.object(
         version_check, "run_version_check"
     ) as check_mock, mock.patch.object(
         version_check.urllib.request, "urlopen"
     ) as urlopen_mock:
         exit_code = core.main([])
-    assert exit_code == 0
-    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
+    assert exit_code == 0  # nosec B101
+    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"  # nosec B101
     check_mock.assert_not_called()
     urlopen_mock.assert_not_called()
-    assert not _cache_file(isolated_home).exists()
+    assert not _cache_file(isolated_home).exists()  # nosec B101
 
 
 def test_disable_version_check_absent_or_malformed_keeps_check_enabled(
@@ -318,9 +327,9 @@ def test_disable_version_check_absent_or_malformed_keeps_check_enabled(
         version_check, "run_version_check"
     ) as check_mock:
         exit_code = core.main([])
-    assert exit_code == 0
+    assert exit_code == 0  # nosec B101
     check_mock.assert_called_once_with(core.__version__, False)
-    assert config.version_check_disabled() is False
+    assert config.version_check_disabled() is False  # nosec B101
 
     for broken_payload in ("{not json", "[]"):
         _write_config(isolated_home, broken_payload)
@@ -329,7 +338,7 @@ def test_disable_version_check_absent_or_malformed_keeps_check_enabled(
         ) as check_mock:
             core.main([])
         check_mock.assert_called_once_with(core.__version__, False)
-        assert config.version_check_disabled() is False
+        assert config.version_check_disabled() is False  # nosec B101
 
 
 def test_ver_report_active_when_version_check_disabled(
@@ -359,13 +368,13 @@ def test_ver_report_active_when_version_check_disabled(
     ):
         exit_code = core.main(["--ver"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert out == (
+    assert exit_code == 0  # nosec B101
+    assert out == (  # nosec B101
         f"Current Installed : {core.__version__}\n"
         "Latest @ PyPI     : 9.9.9\n"
         "Latest @ GitHub   : 8.8.8\n"
     )
-    assert urlopen_mock.call_count == 2
+    assert urlopen_mock.call_count == 2  # nosec B101
     _assert_cache_fields(isolated_home, 3600)
 
 
@@ -389,8 +398,8 @@ def test_upgrade_on_linux_executes_exact_uv_install(isolated_home):
         ) as run_mock,
     ):
         exit_code = core.main(["--upgrade"])
-    assert exit_code == 0
-    assert management.UPGRADE_COMMAND == [
+    assert exit_code == 0  # nosec B101
+    assert management.UPGRADE_COMMAND == [  # nosec B101
         "uv",
         "tool",
         "install",
@@ -419,8 +428,8 @@ def test_upgrade_develop_on_linux_executes_exact_uv_install(isolated_home):
         ) as run_mock,
     ):
         exit_code = core.main(["--upgrade", "--develop"])
-    assert exit_code == 0
-    assert management.UPGRADE_DEVELOP_COMMAND == [
+    assert exit_code == 0  # nosec B101
+    assert management.UPGRADE_DEVELOP_COMMAND == [  # nosec B101
         "uv",
         "tool",
         "install",
@@ -450,7 +459,7 @@ def test_upgrade_force_on_linux_executes_exact_uv_install(isolated_home):
         ) as run_mock,
     ):
         exit_code = core.main(["--upgrade", "--force"])
-    assert exit_code == 0
+    assert exit_code == 0  # nosec B101
     run_mock.assert_called_once_with(
         management.UPGRADE_FORCE_COMMAND, check=False
     )
@@ -476,7 +485,7 @@ def test_upgrade_develop_force_on_linux_executes_exact_uv_install(
         exit_code = core.main(
             ["--upgrade", "--develop", "--force"]
         )
-    assert exit_code == 0
+    assert exit_code == 0  # nosec B101
     run_mock.assert_called_once_with(
         management.UPGRADE_DEVELOP_FORCE_COMMAND, check=False
     )
@@ -498,7 +507,7 @@ def test_uninstall_on_linux_executes_exact_uv_uninstall(isolated_home):
         ) as run_mock,
     ):
         exit_code = core.main(["--uninstall"])
-    assert exit_code == 0
+    assert exit_code == 0  # nosec B101
     run_mock.assert_called_once_with(
         management.UNINSTALL_COMMAND, check=False
     )
@@ -521,9 +530,9 @@ def test_upgrade_on_non_linux_prints_manual_without_execution(
     ):
         exit_code = core.main(["--upgrade"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert "WARNING" in out
-    assert " ".join(management.UPGRADE_COMMAND) in out
+    assert exit_code == 0  # nosec B101
+    assert "WARNING" in out  # nosec B101
+    assert " ".join(management.UPGRADE_COMMAND) in out  # nosec B101
     run_mock.assert_not_called()
 
 
@@ -544,9 +553,9 @@ def test_upgrade_develop_on_non_linux_prints_manual_without_execution(
     ):
         exit_code = core.main(["--upgrade", "--develop"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert "WARNING" in out
-    assert " ".join(management.UPGRADE_DEVELOP_COMMAND) in out
+    assert exit_code == 0  # nosec B101
+    assert "WARNING" in out  # nosec B101
+    assert " ".join(management.UPGRADE_DEVELOP_COMMAND) in out  # nosec B101
     run_mock.assert_not_called()
 
 
@@ -567,9 +576,9 @@ def test_upgrade_force_on_non_linux_prints_manual_without_execution(
     ):
         exit_code = core.main(["--upgrade", "--force"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert "WARNING" in out
-    assert " ".join(management.UPGRADE_FORCE_COMMAND) in out
+    assert exit_code == 0  # nosec B101
+    assert "WARNING" in out  # nosec B101
+    assert " ".join(management.UPGRADE_FORCE_COMMAND) in out  # nosec B101
     run_mock.assert_not_called()
 
 
@@ -592,9 +601,9 @@ def test_upgrade_develop_force_on_non_linux_prints_manual_without_execution(
             ["--upgrade", "--develop", "--force"]
         )
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert "WARNING" in out
-    assert " ".join(management.UPGRADE_DEVELOP_FORCE_COMMAND) in out
+    assert exit_code == 0  # nosec B101
+    assert "WARNING" in out  # nosec B101
+    assert " ".join(management.UPGRADE_DEVELOP_FORCE_COMMAND) in out  # nosec B101
     run_mock.assert_not_called()
 
 
@@ -614,8 +623,8 @@ def test_develop_alone_falls_back_to_help_without_upgrade(
         ) as run_mock,
     ):
         exit_code = core.main(["--develop"])
-    assert exit_code == 0
-    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
+    assert exit_code == 0  # nosec B101
+    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"  # nosec B101
     run_mock.assert_not_called()
 
 
@@ -635,8 +644,8 @@ def test_force_alone_falls_back_to_help_without_upgrade(
         ) as run_mock,
     ):
         exit_code = core.main(["--force"])
-    assert exit_code == 0
-    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"
+    assert exit_code == 0  # nosec B101
+    assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"  # nosec B101
     run_mock.assert_not_called()
 
 
@@ -657,9 +666,9 @@ def test_uninstall_on_non_linux_prints_manual_without_execution(
     ):
         exit_code = core.main(["--uninstall"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert "WARNING" in out
-    assert " ".join(management.UNINSTALL_COMMAND) in out
+    assert exit_code == 0  # nosec B101
+    assert "WARNING" in out  # nosec B101
+    assert " ".join(management.UNINSTALL_COMMAND) in out  # nosec B101
     run_mock.assert_not_called()
 
 
@@ -679,11 +688,11 @@ def test_absent_cache_triggers_request_with_two_second_timeout(
         version_check.run_version_check("0.0.0")
     urlopen_mock.assert_called_once()
     request = urlopen_mock.call_args[0][0]
-    assert request.get_full_url() == EXPECTED_PYPI_ENDPOINT
-    assert urlopen_mock.call_args.kwargs["timeout"] == 2
+    assert request.get_full_url() == EXPECTED_PYPI_ENDPOINT  # nosec B101
+    assert urlopen_mock.call_args.kwargs["timeout"] == 2  # nosec B101
     out = capsys.readouterr().out
-    assert "\033[92m" in out
-    assert "9.9.9" in out
+    assert "\033[92m" in out  # nosec B101
+    assert "9.9.9" in out  # nosec B101
 
 
 def test_unexpired_cache_skips_request(isolated_home, capsys):
@@ -698,7 +707,7 @@ def test_unexpired_cache_skips_request(isolated_home, capsys):
     ) as urlopen_mock:
         version_check.run_version_check("0.0.0")
     urlopen_mock.assert_not_called()
-    assert capsys.readouterr().out == ""
+    assert capsys.readouterr().out == ""  # nosec B101
 
 
 def test_expired_cache_triggers_request(isolated_home):
@@ -726,16 +735,16 @@ def _assert_cache_fields(home, expected_delay):
     cache = json.loads(
         _cache_file(home).read_text(encoding="utf-8")
     )
-    assert set(cache) == {
+    assert set(cache) == {  # nosec B101
         "last_check_epoch",
         "last_check_human",
         "idle_time_epoch",
         "idle_time_human",
     }
-    assert cache["idle_time_epoch"] == pytest.approx(
+    assert cache["idle_time_epoch"] == pytest.approx(  # nosec B101
         time.time() + expected_delay, abs=10
     )
-    assert re.fullmatch(
+    assert re.fullmatch(  # nosec B101
         r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", cache["idle_time_human"]
     )
 
@@ -755,9 +764,9 @@ def test_newer_release_prints_green_and_writes_cache_3600(
     ):
         version_check.run_version_check("0.0.0")
     out = capsys.readouterr().out
-    assert "\033[92m" in out
-    assert "New version available: 9.9.9" in out
-    assert "(installed version: 0.0.0)" in out
+    assert "\033[92m" in out  # nosec B101
+    assert "New version available: 9.9.9" in out  # nosec B101
+    assert "(installed version: 0.0.0)" in out  # nosec B101
     _assert_cache_fields(isolated_home, 3600)
 
 
@@ -774,7 +783,7 @@ def test_equal_release_no_notification_but_cache_refreshed(
         version_check.urllib.request, "urlopen", urlopen_mock
     ):
         version_check.run_version_check("0.0.0")
-    assert capsys.readouterr().out == ""
+    assert capsys.readouterr().out == ""  # nosec B101
     _assert_cache_fields(isolated_home, 3600)
 
 
@@ -796,8 +805,8 @@ def test_http_503_prints_red_and_backs_off_86400(isolated_home, capsys):
     ):
         version_check.run_version_check("0.0.0")
     out = capsys.readouterr().out
-    assert "\033[91m" in out
-    assert "503" in out
+    assert "\033[91m" in out  # nosec B101
+    assert "503" in out  # nosec B101
     _assert_cache_fields(isolated_home, 86400)
 
 
@@ -816,8 +825,8 @@ def test_timeout_failure_prints_red_and_backs_off_86400(
     ):
         version_check.run_version_check("0.0.0")
     out = capsys.readouterr().out
-    assert "\033[91m" in out
-    assert "timed out" in out
+    assert "\033[91m" in out  # nosec B101
+    assert "timed out" in out  # nosec B101
     _assert_cache_fields(isolated_home, 86400)
 
 
@@ -855,14 +864,14 @@ def test_ver_report_marks_failed_pypi_source_unknown(
     ):
         exit_code = core.main(["--ver"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert (
+    assert exit_code == 0  # nosec B101
+    assert (  # nosec B101
         "Latest @ PyPI     : unknown (HTTP Error 503: Service"
         " Unavailable)\n" in out
     )
-    assert "Latest @ GitHub   : 8.8.8\n" in out
-    assert "\033[91m" in out
-    assert "@ PyPI" in out
+    assert "Latest @ GitHub   : 8.8.8\n" in out  # nosec B101
+    assert "\033[91m" in out  # nosec B101
+    assert "@ PyPI" in out  # nosec B101
     _assert_cache_fields(isolated_home, 86400)
 
 
@@ -893,11 +902,11 @@ def test_ver_report_marks_failed_github_source_unknown(
     ):
         exit_code = core.main(["--ver"])
     out = capsys.readouterr().out
-    assert exit_code == 0
-    assert "Latest @ PyPI     : 9.9.9\n" in out
-    assert "Latest @ GitHub   : unknown (timed out)\n" in out
-    assert "\033[91m" in out
-    assert "@ GitHub" in out
+    assert exit_code == 0  # nosec B101
+    assert "Latest @ PyPI     : 9.9.9\n" in out  # nosec B101
+    assert "Latest @ GitHub   : unknown (timed out)\n" in out  # nosec B101
+    assert "\033[91m" in out  # nosec B101
+    assert "@ GitHub" in out  # nosec B101
     _assert_cache_fields(isolated_home, 3600)
 
 
@@ -962,11 +971,11 @@ def test_release_workflow_pin_is_node24_or_later(pin):
     @param pin {str} Workflow pin token `owner/repo@version`.
     """
     action, _, version = pin.partition("@")
-    assert action in NODE24_ACTION_MIN_MAJOR, pin
+    assert action in NODE24_ACTION_MIN_MAJOR, pin  # nosec B101
     version = version.removeprefix("release/")
-    assert version.startswith("v"), pin
+    assert version.startswith("v"), pin  # nosec B101
     major = int(version[1:].split(".")[0])
-    assert major >= NODE24_ACTION_MIN_MAJOR[action], pin
+    assert major >= NODE24_ACTION_MIN_MAJOR[action], pin  # nosec B101
 
 
 def test_release_workflow_declares_node24_release_stack():
@@ -978,7 +987,7 @@ def test_release_workflow_declares_node24_release_stack():
             attest-build-provenance, changelog builder, gh-release, PyPI
             publisher).
     """
-    assert _release_workflow_pins() == [
+    assert _release_workflow_pins() == [  # nosec B101
         "actions/checkout@v5",
         "actions/checkout@v5",
         "actions/attest-build-provenance@v4",
@@ -998,7 +1007,7 @@ def test_release_workflow_has_no_node20_fallback_variables():
     """
     workflow_text = RELEASE_WORKFLOW_PATH.read_text(encoding="utf-8")
     for variable in NODE20_FALLBACK_VARIABLES:
-        assert variable not in workflow_text, variable
+        assert variable not in workflow_text, variable  # nosec B101
 
 
 def _workflow_job_block(name):
@@ -1029,9 +1038,9 @@ def test_release_workflow_file_matches_trusted_publisher_contract():
             when the tracked workflow file is not `release-pypi.yml` or
             the legacy `release-uvx.yml` still exists.
     """
-    assert RELEASE_WORKFLOW_PATH.name == "release-pypi.yml"
+    assert RELEASE_WORKFLOW_PATH.name == "release-pypi.yml"  # nosec B101
     workflows_dir = RELEASE_WORKFLOW_PATH.parent
-    assert not (workflows_dir / "release-uvx.yml").exists()
+    assert not (workflows_dir / "release-uvx.yml").exists()  # nosec B101
 
 
 def test_release_workflow_publish_job_is_oidc_master_only():
@@ -1043,11 +1052,11 @@ def test_release_workflow_publish_job_is_oidc_master_only():
             action pin.
     """
     block = _workflow_job_block("publish-pypi")
-    assert "needs: [check-branch, release]" in block
-    assert "needs.check-branch.outputs.is_master == 'true'" in block
-    assert "id-token: write" in block
-    assert "actions/checkout" in block
-    assert "pypa/gh-action-pypi-publish@release/v1" in block
+    assert "needs: [check-branch, release]" in block  # nosec B101
+    assert "needs.check-branch.outputs.is_master == 'true'" in block  # nosec B101
+    assert "id-token: write" in block  # nosec B101
+    assert "actions/checkout" in block  # nosec B101
+    assert "pypa/gh-action-pypi-publish@release/v1" in block  # nosec B101
 
 
 def test_release_workflow_release_job_runs_for_every_tag():
@@ -1058,11 +1067,11 @@ def test_release_workflow_release_job_runs_for_every_tag():
             checkout or the GitHub release step, or still builds.
     """
     block = _workflow_job_block("release")
-    assert "is_master" not in block
-    assert not re.search(r"^\s+if:", block, flags=re.MULTILINE)
-    assert "actions/checkout" in block
-    assert "softprops/action-gh-release" in block
-    assert "python -m build" not in block
+    assert "is_master" not in block  # nosec B101
+    assert not re.search(r"^\s+if:", block, flags=re.MULTILINE)  # nosec B101
+    assert "actions/checkout" in block  # nosec B101
+    assert "softprops/action-gh-release" in block  # nosec B101
+    assert "python -m build" not in block  # nosec B101
 
 
 def test_release_workflow_publishes_committed_dist_artifacts():
@@ -1075,10 +1084,10 @@ def test_release_workflow_publishes_committed_dist_artifacts():
     """
     release_block = _workflow_job_block("release")
     publish_block = _workflow_job_block("publish-pypi")
-    assert "subject-path: dist/*" in release_block
-    assert "files: dist/**/*" in release_block
-    assert "fail_on_unmatched_files: true" in release_block
-    assert "actions/checkout" in publish_block
+    assert "subject-path: dist/*" in release_block  # nosec B101
+    assert "files: dist/**/*" in release_block  # nosec B101
+    assert "fail_on_unmatched_files: true" in release_block  # nosec B101
+    assert "actions/checkout" in publish_block  # nosec B101
 
 
 def test_release_workflow_runs_no_build_or_release_checks():
@@ -1090,13 +1099,13 @@ def test_release_workflow_runs_no_build_or_release_checks():
             any build-preparatory toolchain setup step.
     """
     workflow_text = RELEASE_WORKFLOW_PATH.read_text(encoding="utf-8")
-    assert "scripts/build.sh" not in workflow_text
-    assert "pre-release-check.sh" not in workflow_text
-    assert "python -m build" not in workflow_text
-    assert "Set up Python" not in workflow_text
-    assert "Set up uv" not in workflow_text
-    assert "setup-python" not in workflow_text
-    assert "setup-uv" not in workflow_text
+    assert "scripts/build.sh" not in workflow_text  # nosec B101
+    assert "pre-release-check.sh" not in workflow_text  # nosec B101
+    assert "python -m build" not in workflow_text  # nosec B101
+    assert "Set up Python" not in workflow_text  # nosec B101
+    assert "Set up uv" not in workflow_text  # nosec B101
+    assert "setup-python" not in workflow_text  # nosec B101
+    assert "setup-uv" not in workflow_text  # nosec B101
 
 
 ## @brief Packaging metadata file exercised by the PyPI classifier
@@ -1134,8 +1143,8 @@ def test_pyproject_classifiers_are_pypi_accepted():
     """
     metadata = tomllib.loads(PYPROJECT_PATH.read_text(encoding="utf-8"))
     classifiers = tuple(metadata["project"]["classifiers"])
-    assert PYPI_REJECTED_CLASSIFIER not in classifiers
-    assert classifiers == PYPI_VALID_CLASSIFIERS
+    assert PYPI_REJECTED_CLASSIFIER not in classifiers  # nosec B101
+    assert classifiers == PYPI_VALID_CLASSIFIERS  # nosec B101
 
 
 ## @brief Release-artifact directory exercised by the dist/ packaging
@@ -1194,7 +1203,7 @@ def _artifact_core_metadata(path):
                 if item.isfile() and item.name.endswith("/PKG-INFO")
             )
             member_file = archive.extractfile(info)
-            assert member_file is not None, "PKG-INFO must be extractable"
+            assert member_file is not None, "PKG-INFO must be extractable"  # nosec B101
             text = member_file.read().decode("utf-8")
     return email.message_from_string(text)
 
@@ -1218,14 +1227,14 @@ def test_dist_artifacts_metadata_match_pyproject_and_pypi_acceptance():
     artifacts = _dist_artifact_paths()
     wheels = [item for item in artifacts if item.name.endswith(".whl")]
     sdists = [item for item in artifacts if item.name.endswith(".tar.gz")]
-    assert wheels, "dist/ must hold at least one wheel for publishing"
-    assert sdists, "dist/ must hold at least one sdist for publishing"
+    assert wheels, "dist/ must hold at least one wheel for publishing"  # nosec B101
+    assert sdists, "dist/ must hold at least one sdist for publishing"  # nosec B101
     for artifact in artifacts:
         artifact_metadata = _artifact_core_metadata(artifact)
         classifiers = tuple(artifact_metadata.get_all("Classifier") or ())
-        assert PYPI_REJECTED_CLASSIFIER not in classifiers
-        assert artifact_metadata["Version"] == expected_version
-        assert classifiers == expected_classifiers
+        assert PYPI_REJECTED_CLASSIFIER not in classifiers  # nosec B101
+        assert artifact_metadata["Version"] == expected_version  # nosec B101
+        assert classifiers == expected_classifiers  # nosec B101
 
 
 ## @brief Repository tooling scripts exercised by TST-022 and TST-023;
@@ -1276,7 +1285,7 @@ def _sandbox_git(repo, *args):
     @param args {tuple[str, ...]} Git argv executed after the repo flag.
     @return {None}
     """
-    subprocess.run(
+    subprocess.run(  # nosec B603 B607
         ["git", "-C", str(repo), "-c", "user.name=dev",
          "-c", "user.email=dev@example.invalid", *args],
         check=True, capture_output=True,
@@ -1324,7 +1333,7 @@ def _run_sandbox_clean(repo):
     @param repo {Path} Sandbox repository root used as the child cwd.
     @return {subprocess.CompletedProcess[str]} Completed run record.
     """
-    return subprocess.run(
+    return subprocess.run(  # nosec B603 B607
         ["bash", str(repo / "scripts" / "clean.sh")],
         check=False,
         cwd=str(repo), capture_output=True, text=True,
@@ -1343,13 +1352,13 @@ def test_clean_script_removes_generated_paths_and_preserves_content(
     @param sandbox_repo {Path} Seeded sandbox repository fixture.
     """
     result = _run_sandbox_clean(sandbox_repo)
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == 0, result.stderr  # nosec B101
     for relative in SANDBOX_GENERATED_PATHS:
-        assert not (sandbox_repo / relative).exists(), relative
+        assert not (sandbox_repo / relative).exists(), relative  # nosec B101
     for relative in SANDBOX_PRESERVED_PATHS:
-        assert (sandbox_repo / relative).is_file(), relative
-    assert "==> [CLEAN] removed:" in result.stdout
-    assert "dist/ release artifacts preserved." in result.stdout
+        assert (sandbox_repo / relative).is_file(), relative  # nosec B101
+    assert "==> [CLEAN] removed:" in result.stdout  # nosec B101
+    assert "dist/ release artifacts preserved." in result.stdout  # nosec B101
 
 
 def test_clean_script_second_run_is_removal_free_noop(sandbox_repo):
@@ -1360,11 +1369,11 @@ def test_clean_script_second_run_is_removal_free_noop(sandbox_repo):
             anything, or does not report the absent targets as skipped.
     @param sandbox_repo {Path} Seeded sandbox repository fixture.
     """
-    assert _run_sandbox_clean(sandbox_repo).returncode == 0
+    assert _run_sandbox_clean(sandbox_repo).returncode == 0  # nosec B101
     second = _run_sandbox_clean(sandbox_repo)
-    assert second.returncode == 0, second.stderr
-    assert "==> [CLEAN] removed:" not in second.stdout
-    assert "absent, skipping:" in second.stdout
+    assert second.returncode == 0, second.stderr  # nosec B101
+    assert "==> [CLEAN] removed:" not in second.stdout  # nosec B101
+    assert "absent, skipping:" in second.stdout  # nosec B101
 
 
 def test_clean_script_static_contract():
@@ -1376,22 +1385,22 @@ def test_clean_script_static_contract():
             or carrying a destructive git command or a `dist/` removal
             target (CTN-011, DES-050).
     """
-    assert CLEAN_SCRIPT_PATH.is_file()
-    assert os.access(CLEAN_SCRIPT_PATH, os.X_OK)
-    syntax = subprocess.run(
+    assert CLEAN_SCRIPT_PATH.is_file()  # nosec B101
+    assert os.access(CLEAN_SCRIPT_PATH, os.X_OK)  # nosec B101
+    syntax = subprocess.run(  # nosec B603 B607
         ["bash", "-n", str(CLEAN_SCRIPT_PATH)],
         check=False,
         capture_output=True, text=True,
     )
-    assert syntax.returncode == 0, syntax.stderr
+    assert syntax.returncode == 0, syntax.stderr  # nosec B101
     text = CLEAN_SCRIPT_PATH.read_text(encoding="utf-8")
-    assert "set -Eeuo pipefail" in text
-    assert "command -v git" in text
-    assert "rev-parse --show-toplevel" in text
-    assert "git clean" not in text
-    assert "git reset" not in text
-    assert "-path ./dist -prune" in text
-    assert not re.search(r"remove_target[^\n]*dist", text)
+    assert "set -Eeuo pipefail" in text  # nosec B101
+    assert "command -v git" in text  # nosec B101
+    assert "rev-parse --show-toplevel" in text  # nosec B101
+    assert "git clean" not in text  # nosec B101
+    assert "git reset" not in text  # nosec B101
+    assert "-path ./dist -prune" in text  # nosec B101
+    assert not re.search(r"remove_target[^\n]*dist", text)  # nosec B101
 
 
 def test_build_script_delegates_prebuild_cleanup_before_any_build_action():
@@ -1410,13 +1419,13 @@ def test_build_script_delegates_prebuild_cleanup_before_any_build_action():
     # rindex anchors the real invocation, not the header-documentation
     # mention of the build command.
     build_pos = text.rindex("python -m build")
-    assert toolchain_pos < clean_pos < dist_pos < build_pos
+    assert toolchain_pos < clean_pos < dist_pos < build_pos  # nosec B101
     for script_path in (
         BUILD_SCRIPT_PATH, CLEAN_SCRIPT_PATH, PREFLIGHT_SCRIPT_PATH,
     ):
         script_text = script_path.read_text(encoding="utf-8")
-        assert "git clean" not in script_text
-        assert "git reset --hard" not in script_text
+        assert "git clean" not in script_text  # nosec B101
+        assert "git reset --hard" not in script_text  # nosec B101
 
 
 EXPECTED_PRINT_TREE_STALE_SCHEMA = 'Application_Configuration - Current configuration\n└── version_check - [Path: version_check] Online version check executed before argument parsing.\n    └── disable-version-check = "no" (default)\n        ╭─────┬───────╮\n        │ Sel │ Value │\n        ╞═════╪═══════╡\n        │ [*] │ "no"  │\n        ├─────┼───────┤\n        │ [ ] │ "yes" │\n        ╰─────┴───────╯'
@@ -1454,18 +1463,18 @@ def test_print_and_info_render_schema_tree_from_stale_schema_file(
     )
     configuration_file.write_text(stale_payload, encoding="utf-8")
 
-    assert config_render.handle_print(["--print"]) == 0
-    assert config_render.handle_info(["--info"]) == 0
+    assert config_render.handle_print(["--print"]) == 0  # nosec B101
+    assert config_render.handle_info(["--info"]) == 0  # nosec B101
 
     captured = capsys.readouterr()
-    assert captured.out == (
+    assert captured.out == (  # nosec B101
         EXPECTED_PRINT_TREE_STALE_SCHEMA
         + "\n"
         + EXPECTED_INFO_TREE_STALE_SCHEMA
         + "\n"
     )
-    assert captured.err == ""
-    assert configuration_file.read_text(encoding="utf-8") == stale_payload
+    assert captured.err == ""  # nosec B101
+    assert configuration_file.read_text(encoding="utf-8") == stale_payload  # nosec B101
 
 
 def test_version_check_parameter_config_cli_round_trip(
@@ -1484,31 +1493,31 @@ def test_version_check_parameter_config_cli_round_trip(
             expected_exception = none.
     """
     config.ensure_bootstrapped()
-    assert config.handle_set(
+    assert config.handle_set(  # nosec B101
         ["--set", "version_check:disable-version-check", "yes"]
     ) == 0
-    assert config.handle_get(
+    assert config.handle_get(  # nosec B101
         ["--get", "version_check:disable-version-check"]
     ) == 0
-    assert capsys.readouterr().out == "\"yes\"\n"
-    assert config.version_check_disabled() is True
+    assert capsys.readouterr().out == "\"yes\"\n"  # nosec B101
+    assert config.version_check_disabled() is True  # nosec B101
 
-    assert config.handle_unset(
+    assert config.handle_unset(  # nosec B101
         ["--unset", "version_check:disable-version-check"]
     ) == 0
-    assert config.handle_get(
+    assert config.handle_get(  # nosec B101
         ["--get", "version_check:disable-version-check"]
     ) == 0
-    assert capsys.readouterr().out == "\"no\"\n"
-    assert config.version_check_disabled() is False
+    assert capsys.readouterr().out == "\"no\"\n"  # nosec B101
+    assert config.version_check_disabled() is False  # nosec B101
 
-    assert config.handle_get(["--get", "nosuchsection"]) == 1
+    assert config.handle_get(["--get", "nosuchsection"]) == 1  # nosec B101
     captured = capsys.readouterr()
-    assert captured.out == ""
-    assert captured.err.startswith("Error: ")
+    assert captured.out == ""  # nosec B101
+    assert captured.err.startswith("Error: ")  # nosec B101
 
-    assert config_render.handle_print(["--print"]) == 0
-    assert "disable-version-check" in capsys.readouterr().out
+    assert config_render.handle_print(["--print"]) == 0  # nosec B101
+    assert "disable-version-check" in capsys.readouterr().out  # nosec B101
 
 
 def test_set_persists_only_non_default_entries(isolated_home, capsys):
@@ -1528,24 +1537,24 @@ def test_set_persists_only_non_default_entries(isolated_home, capsys):
     configuration_file = (
         isolated_home / ".config" / "githubtemplateastraluv" / "config.json"
     )
-    assert configuration_file.read_text(encoding="utf-8") == "{}\n"
+    assert configuration_file.read_text(encoding="utf-8") == "{}\n"  # nosec B101
 
-    assert config.handle_set(
+    assert config.handle_set(  # nosec B101
         ["--set", "version_check:disable-version-check", "yes"]
     ) == 0
-    assert capsys.readouterr().out == ""
-    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {
+    assert capsys.readouterr().out == ""  # nosec B101
+    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {  # nosec B101
         "version_check": {"disable-version-check": "yes"}
     }
 
-    assert config.handle_set(
+    assert config.handle_set(  # nosec B101
         ["--set", "version_check:disable-version-check", "no"]
     ) == 0
-    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}
-    assert config.handle_get(
+    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}  # nosec B101
+    assert config.handle_get(  # nosec B101
         ["--get", "version_check:disable-version-check"]
     ) == 0
-    assert capsys.readouterr().out == "\"no\"\n"
+    assert capsys.readouterr().out == "\"no\"\n"  # nosec B101
 
 
 def test_unset_removes_restored_entries_and_empty_sections(isolated_home):
@@ -1565,17 +1574,17 @@ def test_unset_removes_restored_entries_and_empty_sections(isolated_home):
         isolated_home,
         '{"version_check": {"disable-version-check": "yes"}}\n',
     )
-    assert config.handle_unset(
+    assert config.handle_unset(  # nosec B101
         ["--unset", "version_check:disable-version-check"]
     ) == 0
-    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}
+    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}  # nosec B101
 
     _write_config(
         isolated_home,
         '{"version_check": {"disable-version-check": "yes"}}\n',
     )
-    assert config.handle_unset(["--unset", "version_check"]) == 0
-    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}
+    assert config.handle_unset(["--unset", "version_check"]) == 0  # nosec B101
+    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}  # nosec B101
 
 
 def test_partial_payload_resolves_defaults_and_bootstraps_empty_object(
@@ -1598,22 +1607,22 @@ def test_partial_payload_resolves_defaults_and_bootstraps_empty_object(
     configuration_file = (
         isolated_home / ".config" / "githubtemplateastraluv" / "config.json"
     )
-    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}
+    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}  # nosec B101
 
-    assert config.handle_get(
+    assert config.handle_get(  # nosec B101
         ["--get", "version_check:disable-version-check"]
     ) == 0
-    assert capsys.readouterr().out == "\"no\"\n"
-    assert config.handle_get(["--get", "version_check"]) == 0
-    assert (
+    assert capsys.readouterr().out == "\"no\"\n"  # nosec B101
+    assert config.handle_get(["--get", "version_check"]) == 0  # nosec B101
+    assert (  # nosec B101
         capsys.readouterr().out
         == '{"disable-version-check": "no"}\n'
     )
 
-    assert config.handle_set(
+    assert config.handle_set(  # nosec B101
         ["--set", "version_check:disable-version-check", "yes"]
     ) == 0
-    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {
+    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {  # nosec B101
         "version_check": {"disable-version-check": "yes"}
     }
 
@@ -1643,12 +1652,12 @@ def test_notification_colors_embedded_json_contract(
             suffix; expected_exception = none.
     """
     embedded = json.loads(colors.COLOR_CONFIG_JSON)
-    assert embedded["notifications"] == {
+    assert embedded["notifications"] == {  # nosec B101
         "new_version_color": "bright_green",
         "error_color": "bright_red",
     }
     prefixes = colors.notification_colors()
-    assert prefixes == {
+    assert prefixes == {  # nosec B101
         "new_version_color": "\033[92m",
         "error_color": "\033[91m",
     }
@@ -1659,8 +1668,8 @@ def test_notification_colors_embedded_json_contract(
     ):
         version_check.run_version_check("0.0.0")
     out = capsys.readouterr().out
-    assert out.startswith(prefixes["new_version_color"])
-    assert out.endswith("\033[0m\n")
+    assert out.startswith(prefixes["new_version_color"])  # nosec B101
+    assert out.endswith("\033[0m\n")  # nosec B101
     _cache_file(isolated_home).unlink()
     http_error = urllib.error.HTTPError(
         EXPECTED_PYPI_ENDPOINT,
@@ -1676,8 +1685,8 @@ def test_notification_colors_embedded_json_contract(
     ):
         version_check.run_version_check("0.0.0")
     out = capsys.readouterr().out
-    assert out.startswith(prefixes["error_color"])
-    assert out.endswith("\033[0m\n")
+    assert out.startswith(prefixes["error_color"])  # nosec B101
+    assert out.endswith("\033[0m\n")  # nosec B101
 
 
 def test_print_tree_edges_match_schema_and_details_carry_owner_prefix(
@@ -1702,18 +1711,18 @@ def test_print_tree_edges_match_schema_and_details_carry_owner_prefix(
     expected_nodes = len(config.SCHEMA) + sum(
         len(section.params) for section in config.SCHEMA
     )
-    assert len(node_lines) == expected_nodes
-    assert lines[0] == (
+    assert len(node_lines) == expected_nodes  # nosec B101
+    assert lines[0] == (  # nosec B101
         "Application_Configuration - Current configuration"
     )
     for section in config.SCHEMA:
-        assert any(
+        assert any(  # nosec B101
             f"[Path: {section.token}]" in line for line in node_lines
         )
     for line in lines[1:]:
         if not edge.match(line):
-            assert re.match(r"^(?:│   |    )+", line)
-            assert not re.search(r"├── |└── ", line)
+            assert re.match(r"^(?:│   |    )+", line)  # nosec B101
+            assert not re.search(r"├── |└── ", line)  # nosec B101
 
 
 def test_print_and_info_tables_follow_glyph_contract(
@@ -1731,8 +1740,8 @@ def test_print_and_info_tables_follow_glyph_contract(
             and each border kind occurs; expected_exception = none.
     """
     config.ensure_bootstrapped()
-    assert config_render.handle_print(["--print"]) == 0
-    assert config_render.handle_info(["--info"]) == 0
+    assert config_render.handle_print(["--print"]) == 0  # nosec B101
+    assert config_render.handle_info(["--info"]) == 0  # nosec B101
     out = capsys.readouterr().out
     allowed = set("─│╭╮╰╯├┤┬┴┼═╞╪╡└")
     edge_line = re.compile(r"^(?:│   |    )*(?:├── |└── )")
@@ -1742,10 +1751,10 @@ def test_print_and_info_tables_follow_glyph_contract(
     borders = {"top": 0, "bottom": 0, "header": 0, "row": 0}
     for line in out.split("\n"):
         glyphs = {c for c in line if ord(c) > 127}
-        assert glyphs <= allowed
+        assert glyphs <= allowed  # nosec B101
         if not glyphs or edge_line.match(line):
             continue
-        assert shape.match(line)
+        assert shape.match(line)  # nosec B101
         stripped = re.sub(r"^(?:│   |    )*", "", line)
         if stripped.startswith("╭"):
             borders["top"] += 1
@@ -1755,7 +1764,7 @@ def test_print_and_info_tables_follow_glyph_contract(
             borders["header"] += 1
         elif stripped.startswith("├"):
             borders["row"] += 1
-    assert all(count > 0 for count in borders.values())
+    assert all(count > 0 for count in borders.values())  # nosec B101
 
 
 def test_gitignore_keeps_dist_traversable():
@@ -1768,10 +1777,10 @@ def test_gitignore_keeps_dist_traversable():
             expected_exception = none.
     """
     gitignore = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert "!dist/" in gitignore
-    assert "!dist/**/*" in gitignore
+    assert "!dist/" in gitignore  # nosec B101
+    assert "!dist/**/*" in gitignore  # nosec B101
     for probe in ("dist/probe.whl", "dist/nested/probe.tar.gz"):
-        result = subprocess.run(
+        result = subprocess.run(  # nosec B603 B607
             ["git", "-C", str(PROJECT_ROOT), "check-ignore",
              "-v", "--no-index", probe],
             check=False,
@@ -1779,8 +1788,8 @@ def test_gitignore_keeps_dist_traversable():
             text=True,
         )
         fields = result.stdout.rstrip("\n").split("\t")
-        assert len(fields) == 2, (probe, result.stdout, result.stderr)
-        assert "!dist/" in fields[0], (probe, result.stdout)
+        assert len(fields) == 2, (probe, result.stdout, result.stderr)  # nosec B101
+        assert "!dist/" in fields[0], (probe, result.stdout)  # nosec B101
 
 
 def test_release_workflow_runs_on_pinned_ubuntu_2404():
@@ -1792,9 +1801,9 @@ def test_release_workflow_runs_on_pinned_ubuntu_2404():
     """
     text = RELEASE_WORKFLOW_PATH.read_text(encoding="utf-8")
     runs_on = re.findall(r"^\s*runs-on:\s*(\S+)\s*$", text, re.MULTILINE)
-    assert runs_on
-    assert set(runs_on) == {"ubuntu-24.04"}
-    assert "ubuntu-latest" not in text
+    assert runs_on  # nosec B101
+    assert set(runs_on) == {"ubuntu-24.04"}  # nosec B101
+    assert "ubuntu-latest" not in text  # nosec B101
 
 
 def test_pyproject_build_system_requires_setuptools_77_without_wheel():
@@ -1806,7 +1815,7 @@ def test_pyproject_build_system_requires_setuptools_77_without_wheel():
     """
     metadata = tomllib.loads(PYPROJECT_PATH.read_text(encoding="utf-8"))
     requires = metadata["build-system"]["requires"]
-    assert requires == ["setuptools>=77.0.0", "build>=1.0.0"]
+    assert requires == ["setuptools>=77.0.0", "build>=1.0.0"]  # nosec B101
 
 
 def test_pyproject_declares_dual_entry_points():
@@ -1820,7 +1829,7 @@ def test_pyproject_declares_dual_entry_points():
             expected_exception = none.
     """
     metadata = tomllib.loads(PYPROJECT_PATH.read_text(encoding="utf-8"))
-    assert metadata["project"]["scripts"] == {
+    assert metadata["project"]["scripts"] == {  # nosec B101
         "githubtemplateastraluv": "githubtemplateastraluv.__main__:main",
         "templateastraluv": "githubtemplateastraluv.__main__:main",
     }
@@ -1836,18 +1845,18 @@ def test_readme_command_and_configuration_documentation_contract():
             expected_exception = none.
     """
     text = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "`uv tool install githubtemplateastraluv --reinstall --refresh`"
         in text
     )
-    assert (
+    assert (  # nosec B101
         "`uv tool install githubtemplateastraluv --reinstall --from "
         "git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop`"
         in text
     )
-    assert "version_check:disable-version-check" in text
-    assert "currently defines no sections" not in text
-    assert "notification-color subsystem" not in text
+    assert "version_check:disable-version-check" in text  # nosec B101
+    assert "currently defines no sections" not in text  # nosec B101
+    assert "notification-color subsystem" not in text  # nosec B101
 
 
 @pytest.mark.skipif(
@@ -1877,10 +1886,10 @@ def test_cache_write_failure_does_not_abort_dispatch(
             exit_code = core.main([])
     finally:
         cache_dir.chmod(0o700)
-    assert exit_code == 0
+    assert exit_code == 0  # nosec B101
     out = capsys.readouterr().out
-    assert "New version available: 9.9.9" in out
-    assert out.endswith(EXPECTED_HELP_TEXT + "\n")
+    assert "New version available: 9.9.9" in out  # nosec B101
+    assert out.endswith(EXPECTED_HELP_TEXT + "\n")  # nosec B101
 
 
 def test_parse_version_tolerates_non_integer_components(
@@ -1896,10 +1905,10 @@ def test_parse_version_tolerates_non_integer_components(
             cache refresh instead of the red failure note;
             expected_exception = none.
     """
-    assert version_check._parse_version("0.0.7rc1") == (0, 0, 7)
-    assert version_check._parse_version("v2") == (2,)
-    assert version_check._parse_version("v1.2.x") == (1, 2, 0)
-    assert version_check._parse_version("") == (0,)
+    assert version_check._parse_version("0.0.7rc1") == (0, 0, 7)  # nosec B101
+    assert version_check._parse_version("v2") == (2,)  # nosec B101
+    assert version_check._parse_version("v1.2.x") == (1, 2, 0)  # nosec B101
+    assert version_check._parse_version("") == (0,)  # nosec B101
     with mock.patch.object(
         version_check.urllib.request,
         "urlopen",
@@ -1907,9 +1916,9 @@ def test_parse_version_tolerates_non_integer_components(
     ):
         version_check.run_version_check("0.0.1")
     out = capsys.readouterr().out
-    assert "New version available: 9.9.9rc1" in out
-    assert "(installed version: 0.0.1)" in out
-    assert "\033[91m" not in out
+    assert "New version available: 9.9.9rc1" in out  # nosec B101
+    assert "(installed version: 0.0.1)" in out  # nosec B101
+    assert "\033[91m" not in out  # nosec B101
     _assert_cache_fields(isolated_home, 3600)
 
 
@@ -1972,32 +1981,32 @@ def test_build_script_double_run_is_clean_and_idempotent(tmp_path):
     stale.parent.mkdir()
     stale.write_text("stale bytes\n", encoding="utf-8")
     environment = _sandbox_environment()
-    first = subprocess.run(
+    first = subprocess.run(  # nosec B603 B607
         ["bash", str(repo / "scripts" / "build.sh")],
         check=False,
         capture_output=True,
         text=True,
         env=environment,
     )
-    assert first.returncode == 0, first.stderr
-    second = subprocess.run(
+    assert first.returncode == 0, first.stderr  # nosec B101
+    second = subprocess.run(  # nosec B603 B607
         ["bash", str(repo / "scripts" / "build.sh")],
         check=False,
         capture_output=True,
         text=True,
         env=environment,
     )
-    assert second.returncode == 0, second.stderr
+    assert second.returncode == 0, second.stderr  # nosec B101
     for run in (first, second):
-        assert "==> [CLEAN] project root:" in run.stdout
-    assert not stale.exists()
+        assert "==> [CLEAN] project root:" in run.stdout  # nosec B101
+    assert not stale.exists()  # nosec B101
     artifacts = sorted(
         item.name for item in (repo / "dist").iterdir() if item.is_file()
     )
     declared_version = tomllib.loads(
         (repo / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]["version"]
-    assert artifacts == [
+    assert artifacts == [  # nosec B101
         f"githubtemplateastraluv-{declared_version}-py3-none-any.whl",
         f"githubtemplateastraluv-{declared_version}.tar.gz",
     ]
@@ -2015,7 +2024,7 @@ def _copy_project_with_dummy_tests(target):
     _copy_project_skeleton(target)
     (target / "tests").mkdir()
     (target / "tests" / "test_sandbox_dummy.py").write_text(
-        "def test_sandbox_dummy():\n    assert True\n", encoding="utf-8"
+        "def test_sandbox_dummy():\n    assert True  # nosec B101\n", encoding="utf-8"
     )
     _sandbox_git(target, "add", "-A")
 
@@ -2033,28 +2042,28 @@ def test_pre_release_check_passes_and_leaves_clean_tree(tmp_path):
     repo = tmp_path / "preflight sandbox"
     repo.mkdir()
     _copy_project_with_dummy_tests(repo)
-    baseline = subprocess.run(
+    baseline = subprocess.run(  # nosec B603 B607
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
         check=False,
         capture_output=True,
         text=True,
     ).stdout
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603 B607
         ["bash", str(repo / "scripts" / "pre-release-check.sh")],
         check=False,
         capture_output=True,
         text=True,
         env=_sandbox_environment(),
     )
-    assert result.returncode == 0, result.stderr
-    assert "all pre-release checks passed" in result.stdout
-    final = subprocess.run(
+    assert result.returncode == 0, result.stderr  # nosec B101
+    assert "all pre-release checks passed" in result.stdout  # nosec B101
+    final = subprocess.run(  # nosec B603 B607
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
         check=False,
         capture_output=True,
         text=True,
     ).stdout
-    assert final == baseline
+    assert final == baseline  # nosec B101
 
 
 def test_pre_release_check_failing_tool_reports_phase_and_cleans(tmp_path):
@@ -2074,7 +2083,7 @@ def test_pre_release_check_failing_tool_reports_phase_and_cleans(tmp_path):
     repo = tmp_path / "failing tool sandbox"
     repo.mkdir()
     _copy_project_with_dummy_tests(repo)
-    baseline = subprocess.run(
+    baseline = subprocess.run(  # nosec B603 B607
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
         check=False,
         capture_output=True,
@@ -2089,26 +2098,26 @@ def test_pre_release_check_failing_tool_reports_phase_and_cleans(tmp_path):
         "PATH": str(shim_dir) + os.pathsep + RESTRICTED_PATH,
         "HOME": os.environ.get("HOME", str(repo)),
     }
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603 B607
         ["bash", str(repo / "scripts" / "pre-release-check.sh")],
         check=False,
         capture_output=True,
         text=True,
         env=environment,
     )
-    assert result.returncode == 1
-    assert (
+    assert result.returncode == 1  # nosec B101
+    assert (  # nosec B101
         "pre-release check failed: python-bytecode-compilation"
         in result.stderr
     )
-    assert "pre-release verification FAILED" in result.stderr
-    final = subprocess.run(
+    assert "pre-release verification FAILED" in result.stderr  # nosec B101
+    final = subprocess.run(  # nosec B603 B607
         ["git", "-C", str(repo), "status", "--porcelain", "--ignored"],
         check=False,
         capture_output=True,
         text=True,
     ).stdout
-    assert final == baseline
+    assert final == baseline  # nosec B101
 
 
 @pytest.mark.skipif(
@@ -2130,15 +2139,15 @@ def test_launcher_missing_uv_exits_nonzero(sandbox_repo):
     launcher = sandbox_repo / "scripts" / "githubtemplateastraluv.sh"
     shutil.copyfile(LAUNCHER_SCRIPT_PATH, launcher)
     launcher.chmod(0o755)
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603
         [str(launcher), "--help"],
         check=False,
         capture_output=True,
         text=True,
         env={"PATH": RESTRICTED_PATH, "HOME": str(sandbox_repo)},
     )
-    assert result.returncode == 1
-    assert "ERROR: Required tool not found: uv" in result.stderr
+    assert result.returncode == 1  # nosec B101
+    assert "ERROR: Required tool not found: uv" in result.stderr  # nosec B101
 
 
 def test_launcher_static_contract_uses_frozen_delegation():
@@ -2151,6 +2160,6 @@ def test_launcher_static_contract_uses_frozen_delegation():
             long-name CLI module; expected_exception = none.
     """
     text = LAUNCHER_SCRIPT_PATH.read_text(encoding="utf-8")
-    assert "command -v uv" in text
-    assert "run --frozen --project" in text
-    assert "python -m githubtemplateastraluv" in text
+    assert "command -v uv" in text  # nosec B101
+    assert "run --frozen --project" in text  # nosec B101
+    assert "python -m githubtemplateastraluv" in text  # nosec B101

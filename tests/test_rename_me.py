@@ -22,9 +22,19 @@
 #            tests/test_rename_me.py -q` from the project root; the full
 #            suite command `uv run pytest -q` keeps this module alongside
 #            the L0..L2 CLI suites.
+# @note Bandit suppression policy (static-check gate DES-077..DES-081):
+#       inline targeted suppressions only, each justified line-level
+#       (Google_Python_Style_Guide 2.1.3-2.1.4): `# nosec B101` marks
+#       pytest `assert` statements, the mandated assertion mechanism of
+#       TST-033 and TST-034 executed only under pytest; `# nosec B404`
+#       on `import subprocess` and `# nosec B603 B607` on the single
+#       `subprocess.run` site mark one controlled launch of the
+#       repository-local `scripts/rename-me.sh` inside a disposable
+#       `temp/` sandbox copy with captured stdio; no untrusted input
+#       reaches the spawned process.
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404
 from pathlib import Path
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[1]
@@ -124,7 +134,7 @@ def _run_rename_script(
     @return {CompletedProcess[str]} Completed process with decoded
             stdout/stderr; the caller asserts on `returncode`.
     """
-    return subprocess.run(
+    return subprocess.run(  # nosec B603 B607
         ["bash", str(script_path), *parameters],
         capture_output=True,
         text=True,
@@ -174,7 +184,7 @@ def _assert_no_source_strings(
     for dirpath, dirnames, filenames in os.walk(copy_root):
         for name in dirnames + filenames:
             for source in sources:
-                assert source not in name, (
+                assert source not in name, (  # nosec B101
                     f"source string {source!r} survives in path: "
                     f"{Path(dirpath) / name}"
                 )
@@ -184,7 +194,7 @@ def _assert_no_source_strings(
             if not _is_text_content(content):
                 continue
             for encoded in encoded_sources:
-                assert encoded not in content, (
+                assert encoded not in content, (  # nosec B101
                     f"source string {encoded.decode('utf-8')!r} survives "
                     f"in file: {file_path}"
                 )
@@ -212,18 +222,18 @@ def test_rename_me_complete_rename_removes_all_source_strings() -> None:
             copy_root / "scripts" / "rename-me.sh",
             COMPLETE_RENAME_PARAMETERS,
         )
-        assert result.returncode == 0, (
+        assert result.returncode == 0, (  # nosec B101
             "expected exit 0; "
             f"stdout={result.stdout!r} stderr={result.stderr!r}"
         )
-        assert not (copy_root / "scripts" / "rename-me.sh").exists(), (
+        assert not (copy_root / "scripts" / "rename-me.sh").exists(), (  # nosec B101
             "the rename script must remove itself after full success "
             "(DES-069)"
         )
         _assert_no_source_strings(copy_root)
-        assert (copy_root / "src" / RENAMED_PROGRAM / "__main__.py").is_file()
-        assert (copy_root / "scripts" / f"{RENAMED_PROGRAM}.sh").is_file()
-        assert (copy_root / "src" / RENAMED_SHORTNAME / "core.py").is_file()
+        assert (copy_root / "src" / RENAMED_PROGRAM / "__main__.py").is_file()  # nosec B101
+        assert (copy_root / "scripts" / f"{RENAMED_PROGRAM}.sh").is_file()  # nosec B101
+        assert (copy_root / "src" / RENAMED_SHORTNAME / "core.py").is_file()  # nosec B101
     finally:
         shutil.rmtree(work_root, ignore_errors=True)
 
@@ -250,14 +260,14 @@ def test_rename_me_optional_parameters_default_preserves_author_and_owner() -> N
             copy_root / "scripts" / "rename-me.sh",
             MANDATORY_ONLY_PARAMETERS,
         )
-        assert result.returncode == 0, (
+        assert result.returncode == 0, (  # nosec B101
             "expected exit 0; "
             f"stdout={result.stdout!r} stderr={result.stderr!r}"
         )
         _assert_no_source_strings(copy_root, mandatory_sources)
         pyproject_bytes = (copy_root / "pyproject.toml").read_bytes()
         for source in OPTIONAL_SOURCE_STRINGS:
-            assert source.encode("utf-8") in pyproject_bytes, (
+            assert source.encode("utf-8") in pyproject_bytes, (  # nosec B101
                 f"omitted optional source string must survive: {source!r}"
             )
     finally:
@@ -278,12 +288,12 @@ def test_rename_me_missing_mandatory_parameter_terminates_non_zero() -> None:
         SCRIPT_PATH,
         ("--description", RENAMED_DESCRIPTION),
     )
-    assert result.returncode != 0, (
+    assert result.returncode != 0, (  # nosec B101
         "incomplete usage must terminate non-zero (DES-062)"
     )
-    assert result.stderr.strip() != "", (
+    assert result.stderr.strip() != "", (  # nosec B101
         "the failure must carry a stderr diagnostic (DES-062)"
     )
-    assert SCRIPT_PATH.is_file(), (
+    assert SCRIPT_PATH.is_file(), (  # nosec B101
         "a usage failure must not remove the script (DES-068)"
     )
