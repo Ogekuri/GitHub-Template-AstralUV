@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.2](https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.2) - 2026-12-03
+## [0.1.3](https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.3) - 2026-12-09
 ### ⛰️  Features
 - Add static check on scripts/pre-release-check.sh script.
 
@@ -27,6 +27,22 @@
   CTN-012, CTN-013, TST-029 and new DES-076; rename-me.sh gains the
   launcher-instantiation note (CTN-014); WORKFLOW.md launcher paths and
   REFERENCES.md refreshed.
+
+### 🚜  Changes
+- keep script on disk, print residual evidence and removal request [useReq] *(rename-me)*
+  DES-069: the instantiation script no longer removes itself after the
+  rename; it stays on disk for manual user removal.
+  DES-082: verify_residuals prints one absence-evidence line per active
+  source string after a successful residual verification.
+  DES-083/DES-084: on full success a final message instructs the user to
+  remove scripts/rename-me.sh via a change request and embeds the exact
+  /req-change invocation text covering the script, its requirements, and
+  its related tests.
+  TST-037: tests/test_rename_me.py asserts script retention, per-string
+  evidence lines, and the exact change-request text; the copied script
+  is excluded from content scanning per DES-064.
+  REQUIREMENTS.md updated (1.2 scope note, DES-069, DES-082..084,
+  TST-037); WORKFLOW.md PROC:rename-tooling and edge 18 updated.
 
 ## [0.1.0](https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0) - 2026-11-30
 ### ⛰️  Features
@@ -228,7 +244,7 @@
 # History
 
 - \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
-- \[0.1.2\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.2
+- \[0.1.3\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.3
 
 [0.1.0]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
-[0.1.2]: https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.2
+[0.1.3]: https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.3
