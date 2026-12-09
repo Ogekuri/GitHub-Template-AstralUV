@@ -24,10 +24,13 @@
 # *          file and directory whose name carries an active source
 # *          string, deepest-first (DES-066), verifies that no active
 # *          source string survives in any processed content, filename, or
-# *          path (DES-069), and finally removes itself so the renamed
-# *          tree no longer contains any template source string. On any
-# *          failure the script terminates non-zero with a diagnostic on
-# *          stderr and keeps itself on disk (DES-068).
+# *          path (DES-069) printing one evidence line per verified
+# *          source string (DES-082), and finally prints the manual-removal
+# *          instructions with the exact `/req-change` change-request text;
+# *          the script never removes itself, the user deletes it
+# *          afterwards (DES-083, DES-084). On any failure the script
+# *          terminates non-zero with a diagnostic on stderr and keeps
+# *          itself on disk (DES-068).
 # * @note The publish-action pre-pass substitutes program-name occurrences
 # *       inside `.github/workflows/release-pypi.yml` with `--publishname`
 # *       before the global `program` substitution (DES-067, A-15); the
@@ -45,12 +48,14 @@
 # *       post-rename user step outside this script (A-14).
 # * @pre GNU userland with bash, find, grep, sed, mv, rm, mktemp; the
 # *      invocation directory is irrelevant.
-# * @post On success the copy carries the new identity everywhere and
-# *       this script no longer exists; on failure the exit status is
-# *       non-zero, a diagnostic is printed on stderr, and this script is
-# *       preserved unchanged.
+# * @post On success the copy carries the new identity everywhere, the
+# *       per-string evidence lines and the manual-removal change-request
+# *       message are printed, and this script remains on disk for manual
+# *       removal by the user; on failure the exit status is non-zero, a
+# *       diagnostic is printed on stderr, and this script is preserved
+# *       unchanged.
 # * @satisfies PRJ-010 DES-061 DES-062 DES-063 DES-064 DES-065 DES-066
-# *            DES-067 DES-068 DES-069 CTN-014
+# *            DES-067 DES-068 DES-069 DES-082 DES-083 DES-084 CTN-014
 # */
 
 set -Eeuo pipefail
@@ -92,7 +97,8 @@ Optional parameters:
   --author       Replaces "Francesco Rolando" (default: keep).
   --owner        Replaces "Ogekuri" (default: keep).
 
-Exit status: 0 on success (this script removes itself); non-zero with a
+Exit status: 0 on success (this script is kept on disk; remove it
+manually afterwards through the printed change request); non-zero with a
 stderr diagnostic on any usage, substitution, rename, or verification
 failure (this script is kept).
 EOF
@@ -319,11 +325,16 @@ rename_paths() {
 # *          source (binary archives stay excluded by the text filter,
 # *          TST-034) and every file/directory basename; the running
 # *          script itself is excluded from the content scan because it
-# *          still carries the substitution table and is removed only
-# *          after this verification succeeds (DES-069).
+# *          still carries the substitution table and stays on disk for
+# *          manual removal (DES-064, DES-069). Per-source outcome flags
+# *          drive the reporting: on success one evidence line per active
+# *          source is printed on stdout, recording that the string was
+# *          checked and found absent from the project (DES-082); on any
+# *          residual the diagnostics print on stderr and no evidence
+# *          line prints.
 # * @return {int} 0 when the tree is residual-free; 1 with one stderr
 # *          diagnostic per residual otherwise (DES-068).
-# * @satisfies DES-069 DES-068
+# * @satisfies DES-069 DES-082 DES-068
 # */
 verify_residuals() {
     local residual=0
@@ -331,6 +342,11 @@ verify_residuals() {
     local path
     local base
     local source
+    local idx
+    local -a found
+    for idx in "${!ACTIVE_SOURCES[@]}"; do
+        found[idx]=0
+    done
     while IFS= read -r -d '' file; do
         if [ "${file}" = "${SCRIPT_RELATIVE_PATH}" ]; then
             continue
@@ -338,9 +354,11 @@ verify_residuals() {
         if ! is_text_file "${file}"; then
             continue
         fi
-        for source in "${ACTIVE_SOURCES[@]}"; do
+        for idx in "${!ACTIVE_SOURCES[@]}"; do
+            source="${ACTIVE_SOURCES[idx]}"
             if grep -F -q -e "${source}" -- "${file}"; then
                 echo "ERROR: Source string still present in: ${file}: ${source}" >&2
+                found[idx]=1
                 residual=1
             fi
         done
@@ -350,10 +368,12 @@ verify_residuals() {
             ./.git | ./.git/*) continue ;;
         esac
         base=$(basename -- "${path}")
-        for source in "${ACTIVE_SOURCES[@]}"; do
+        for idx in "${!ACTIVE_SOURCES[@]}"; do
+            source="${ACTIVE_SOURCES[idx]}"
             case "${base}" in
                 *"${source}"*)
                     echo "ERROR: Source string still present in path: ${path}: ${source}" >&2
+                    found[idx]=1
                     residual=1
                     ;;
             esac
@@ -362,6 +382,11 @@ verify_residuals() {
     if [ "${residual}" -ne 0 ]; then
         return 1
     fi
+    for idx in "${!ACTIVE_SOURCES[@]}"; do
+        if [ "${found[idx]}" -eq 0 ]; then
+            echo "==> [VERIFIED] \"${ACTIVE_SOURCES[idx]}\": verified absent from the project."
+        fi
+    done
     return 0
 }
 
@@ -519,13 +544,16 @@ add_rule "Francesco Rolando" "${AUTHOR_VALUE}"
 add_rule "Ogekuri" "${OWNER_VALUE}"
 
 #/**
-# * @brief Execute the rename phases and finalize (DES-067..DES-069).
+# * @brief Execute the rename phases and finalize (DES-067..DES-084).
 # * @details Order: publish-action pre-pass (DES-067), content
 # *          substitution (DES-064/DES-065), deepest-first path renames
-# *          (DES-066), residual verification (DES-069), self-removal
-# *          (DES-069). Any failure exits non-zero with a stderr
-# *          diagnostic and keeps the script on disk (DES-068).
-# * @satisfies DES-067 DES-068 DES-069
+# *          (DES-066), residual verification with per-string evidence
+# *          (DES-069, DES-082), final manual-removal message embedding
+# *          the exact change-request text (DES-083, DES-084). The script
+# *          never removes itself; the user deletes it afterwards through
+# *          the printed change request. Any failure exits non-zero with
+# *          a stderr diagnostic and keeps the script on disk (DES-068).
+# * @satisfies DES-067 DES-068 DES-069 DES-082 DES-083 DES-084
 # */
 apply_publishname_prepass
 substitute_contents
@@ -534,9 +562,8 @@ if ! verify_residuals; then
     echo "ERROR: Residual template strings detected; the rename is incomplete and this script is kept." >&2
     exit 1
 fi
-if ! rm -- "${FULL_PATH}"; then
-    echo "ERROR: Unable to remove the rename script itself: ${FULL_PATH}" >&2
-    exit 1
-fi
-echo "==> [RENAME] template renamed successfully; ${SCRIPT_RELATIVE_PATH} removed itself."
+echo "==> [DONE] Residual verification completed successfully."
+echo "==> [ACTION REQUIRED] Remove the script scripts/rename-me.sh manually: it no longer removes itself."
+echo "==> Execute the following change request to remove the script, its requirements, and all related tests:"
+echo "/req-change Remove scripts/rename-me.sh, its requirements (PRJ-010, CTN-014, DES-061, DES-062, DES-063, DES-064, DES-065, DES-066, DES-067, DES-068, DES-069, DES-082, DES-083, DES-084), and all related tests (TST-033, TST-034, TST-037)."
 exit 0

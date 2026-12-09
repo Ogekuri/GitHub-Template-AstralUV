@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 ## @file test_rename_me.py
-# @brief HDT unit suite (Generator mode) covering TST-033 and TST-034 for
-#        the one-shot template instantiation script `scripts/rename-me.sh`
-#        (PRJ-010, DES-061..DES-069).
+# @brief HDT unit suite (Generator mode) covering TST-033, TST-034, and
+#        TST-037 for the one-shot template instantiation script
+#        `scripts/rename-me.sh` (PRJ-010, DES-061..DES-069,
+#        DES-082..DES-084).
 # @details HDT static-analysis artifact (section 7.1):
 #          - UUTs and levels: L1 = scripts/rename-me.sh executed
 #            end-to-end as one script-level unit (bash orchestration of
@@ -57,6 +58,23 @@ SOURCE_STRINGS: tuple[str, ...] = (
 OPTIONAL_SOURCE_STRINGS: tuple[str, ...] = (
     "Francesco Rolando",
     "Ogekuri",
+)
+
+## @brief Evidence-line oracle of the residual verification (DES-082):
+#         every active source string receives one stdout line recording
+#         that it was checked and found absent; the literals duplicate
+#         the script output contract for byte-exact assertions.
+VERIFIED_LINE_PREFIX: str = '==> [VERIFIED] "'
+VERIFIED_LINE_SUFFIX: str = '": verified absent from the project.'
+
+## @brief Exact manual-removal change-request text of the final success
+#         message (DES-083, DES-084); duplicated as an assertion oracle
+#         independent from the script implementation.
+CHANGE_REQUEST_TEXT: str = (
+    "/req-change Remove scripts/rename-me.sh, its requirements "
+    "(PRJ-010, CTN-014, DES-061, DES-062, DES-063, DES-064, DES-065, "
+    "DES-066, DES-067, DES-068, DES-069, DES-082, DES-083, DES-084), "
+    "and all related tests (TST-033, TST-034, TST-037)."
 )
 
 ## @brief Target identity values of the complete-rename vector; none of
@@ -174,13 +192,18 @@ def _assert_no_source_strings(
              must avoid all given source strings, and every text-file
              content (binary archives excluded per TST-034) must avoid
              them byte-wise; violations fail with the offending path and
-             string.
+             string. The copied verification script itself stays excluded
+             from content scanning because it intentionally keeps its
+             substitution table (DES-064) and is removed only manually
+             after the run (DES-069, DES-083); its name carries no source
+             string, so path scanning stays complete.
     @param copy_root {Path} Sandbox copy root to scan.
     @param sources {tuple[str, ...]} Source strings that must be absent.
     @return {None}
     @throws {AssertionError} On any surviving source-string occurrence.
     """
     encoded_sources = [source.encode("utf-8") for source in sources]
+    excluded_files = {copy_root / "scripts" / "rename-me.sh"}
     for dirpath, dirnames, filenames in os.walk(copy_root):
         for name in dirnames + filenames:
             for source in sources:
@@ -190,6 +213,8 @@ def _assert_no_source_strings(
                 )
         for filename in filenames:
             file_path = Path(dirpath) / filename
+            if file_path in excluded_files:
+                continue
             content = file_path.read_bytes()
             if not _is_text_content(content):
                 continue
@@ -201,17 +226,21 @@ def _assert_no_source_strings(
 
 
 def test_rename_me_complete_rename_removes_all_source_strings() -> None:
-    """@brief TST-033/TST-034 happy path: full seven-parameter rename.
+    """@brief TST-033/TST-034/TST-037 happy path: full seven-parameter rename.
 
     @details Copies the template working tree into `temp/`, executes the
              copied script with all mandatory and optional parameters
              (AAA arrange/act), and asserts exit status 0 with captured
-             diagnostics on failure, self-removal of the copied script
-             (DES-069), the TST-034 residual-free contract over names and
-             text contents, and the positive instantiation of the new
-             identity across the renamed program-named launcher
+             diagnostics on failure, retention of the copied script on
+             disk (DES-069, DES-083), the TST-034 residual-free contract
+             over names and text contents (the copied script content
+             stays excluded, DES-064), the positive instantiation of the
+             new identity across the renamed program-named launcher
              (`scripts/<program>.sh`, DES-066/DES-076), package, and
-             skeleton directories (DES-066).
+             skeleton directories (DES-066), one DES-082 absence-evidence
+             line per verified source string, and the DES-083/DES-084
+             final manual-removal message carrying the exact
+             `/req-change` change-request text.
     @return {None}
     """
     work_root = TEMP_ROOT / f"rename-me-complete-{os.getpid()}"
@@ -226,11 +255,23 @@ def test_rename_me_complete_rename_removes_all_source_strings() -> None:
             "expected exit 0; "
             f"stdout={result.stdout!r} stderr={result.stderr!r}"
         )
-        assert not (copy_root / "scripts" / "rename-me.sh").exists(), (  # nosec B101
-            "the rename script must remove itself after full success "
-            "(DES-069)"
+        assert (copy_root / "scripts" / "rename-me.sh").is_file(), (  # nosec B101
+            "the rename script must stay on disk after success; the user "
+            "removes it manually (DES-069, DES-083)"
         )
         _assert_no_source_strings(copy_root)
+        for source in SOURCE_STRINGS:
+            expected_evidence = (
+                f"{VERIFIED_LINE_PREFIX}{source}{VERIFIED_LINE_SUFFIX}"
+            )
+            assert expected_evidence in result.stdout, (  # nosec B101
+                f"missing absence-evidence line for {source!r} (DES-082); "
+                f"stdout={result.stdout!r}"
+            )
+        assert CHANGE_REQUEST_TEXT in result.stdout, (  # nosec B101
+            "the final message must carry the exact manual-removal "
+            f"change request (DES-083, DES-084); stdout={result.stdout!r}"
+        )
         assert (copy_root / "src" / RENAMED_PROGRAM / "__main__.py").is_file()  # nosec B101
         assert (copy_root / "scripts" / f"{RENAMED_PROGRAM}.sh").is_file()  # nosec B101
         assert (copy_root / "src" / RENAMED_SHORTNAME / "core.py").is_file()  # nosec B101
@@ -243,9 +284,11 @@ def test_rename_me_optional_parameters_default_preserves_author_and_owner() -> N
 
     @details Runs the copied script with the mandatory-only vector and
              asserts exit status 0, absence of the mandatory-source
-             strings across names and text contents, and byte-presence of
-             `Francesco Rolando` and `Ogekuri` inside the copied
-             `pyproject.toml` (omission preserves both source strings).
+             strings across names and text contents, one DES-082
+             absence-evidence line per active mandatory source string,
+             and byte-presence of `Francesco Rolando` and `Ogekuri`
+             inside the copied `pyproject.toml` (omission preserves both
+             source strings).
     @return {None}
     """
     work_root = TEMP_ROOT / f"rename-me-mandatory-only-{os.getpid()}"
@@ -265,6 +308,14 @@ def test_rename_me_optional_parameters_default_preserves_author_and_owner() -> N
             f"stdout={result.stdout!r} stderr={result.stderr!r}"
         )
         _assert_no_source_strings(copy_root, mandatory_sources)
+        for source in mandatory_sources:
+            expected_evidence = (
+                f"{VERIFIED_LINE_PREFIX}{source}{VERIFIED_LINE_SUFFIX}"
+            )
+            assert expected_evidence in result.stdout, (  # nosec B101
+                f"missing absence-evidence line for {source!r} (DES-082); "
+                f"stdout={result.stdout!r}"
+            )
         pyproject_bytes = (copy_root / "pyproject.toml").read_bytes()
         for source in OPTIONAL_SOURCE_STRINGS:
             assert source.encode("utf-8") in pyproject_bytes, (  # nosec B101

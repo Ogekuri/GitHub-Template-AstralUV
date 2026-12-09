@@ -16,7 +16,7 @@ This document MUST follow these authoring rules (LLM-first, normative SRS):
   - Do NOT add YAML front matter or in-document revision history; use git history / CHANGELOG.md for change tracking.
 
 ### 1.2 Project Scope
-Project `githubtemplateastraluv`: a Python CLI application published on PyPI (`https://pypi.org/project/githubtemplateastraluv/`) and distributed as an Astral UV tool via `uv tool install githubtemplateastraluv` or executed on-the-fly via `uvx`; `git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` (the `develop` branch head) remains the optional development source of the `--upgrade --develop` variant; the repository doubles as the GitHub template `Ogekuri/GitHub-Template-AstralUV` ("GitHub template for Astral-UV app", author Francesco Rolando); `scripts/rename-me.sh` instantiates a copied template into a renamed project across file contents, filenames, and paths.
+Project `githubtemplateastraluv`: a Python CLI application published on PyPI (`https://pypi.org/project/githubtemplateastraluv/`) and distributed as an Astral UV tool via `uv tool install githubtemplateastraluv` or executed on-the-fly via `uvx`; `git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` (the `develop` branch head) remains the optional development source of the `--upgrade --develop` variant; the repository doubles as the GitHub template `Ogekuri/GitHub-Template-AstralUV` ("GitHub template for Astral-UV app", author Francesco Rolando); `scripts/rename-me.sh` instantiates a copied template into a renamed project across file contents, filenames, and paths, printing per-string residual-verification evidence and a final manual-removal change-request message instead of removing itself.
 
 Interface: text-only CLI in English; no GUI functionality is requested. Functional areas: management commands (`--help`, `--ver`, `--version`, `--upgrade`, `--uninstall`, with the `--develop` source modifier of `--upgrade`) independent from core logic; automatic online new-version check against PyPI throttled by an idle-time JSON cache; `--ver` dual-source report covering PyPI and GitHub; colored console notifications. Configurability: version-check parameters (endpoint, timeout, and idle-delays) remain hardcoded constants and stay unexposed (CTN-008); the automatic online check itself is switchable through the schema parameter `version_check:disable-version-check` (REQ-042..REQ-045); the cache location derives from the `$HOME` environment variable; notification colors are hardcoded in the embedded internal color JSON of the dedicated module `colors.py` (REQ-040); a JSON configuration CLI (`--get`, `--set`, `--unset`, `--print`, `--info`, `--print-raw`) persists schema state at `$HOME/.config/githubtemplateastraluv/config.json`. No application project-local configuration layer exists. Performance constraints: HTTPS timeout of 2 seconds; cache gating avoids redundant network calls.
 
@@ -199,7 +199,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-066**: MUST rename every file and directory whose name contains an active source string, applying the same mapping deepest-first.
 - **DES-067**: MUST substitute program-name occurrences inside `.github/workflows/release-pypi.yml` with `publishname` before the global `program` substitution (A-15).
 - **DES-068**: MUST terminate non-zero with a diagnostic when any substitution, rename, or residual verification step fails.
-- **DES-069**: MUST verify after renaming that no active source string remains in any processed content, filename, or path, and MUST remove `scripts/rename-me.sh` only after full success.
+- **DES-069**: MUST verify after renaming that no active source string remains in any processed content, filename, or path, and MUST NOT remove `scripts/rename-me.sh`.
 - **DES-070**: MUST start every `README.md` top-level chapter (each section opened by an H1 `#` heading) with one or more `TODO:` notes as the chapter's first content, directly following the heading.
 - **DES-071**: MUST keep every `README.md` chapter `TODO:` note as a completion instruction describing how to complete the chapter with the correct final data.
 - **DES-072**: MUST NOT hard-wrap `README.md` prose; each paragraph, list-item, and blockquote text unit MUST occupy exactly one source line.
@@ -212,6 +212,9 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-079**: MUST pass the repository root resolved by DES-026 as `<PROJECT BASE>`.
 - **DES-080**: MUST treat a `cli-usereq` executable missing from PATH as a failed check terminating non-zero.
 - **DES-081**: MUST treat any non-zero `cli-usereq static-check` exit status as a failed check.
+- **DES-082**: MUST print, for every active source string, one output line evidencing that the residual verification checked it and found it absent from the project.
+- **DES-083**: MUST print, only after every residual verification succeeds, a final message instructing the user to remove `scripts/rename-me.sh` manually through a change request.
+- **DES-084**: MUST embed in the final message the exact `/req-change` invocation text removing the script, its requirements, and its related tests.
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -326,3 +329,4 @@ Options:
 - **TST-034**: MUST pass TST-033 iff no source string remains in any copied text-file content, filename, or path (binary archives excluded from content scanning).
 - **TST-035**: MUST verify REQ-049, REQ-050, and REQ-051 in an isolated `$HOME` by asserting `--set` of a default value removes the persisted entry, `--unset` removes restored entries, and fully-default sections disappear from the file.
 - **TST-036**: MUST verify REQ-052 and DES-074 by asserting bootstrap initializes an empty JSON object, strict validation accepts partial payloads, and `--get` resolves absent entries to schema defaults.
+- **TST-037**: MUST verify DES-069, DES-082, DES-083, and DES-084 in the TST-033 copy: one absence-evidence line per active source string, the final `/req-change` removal message, and the script still present after success.
